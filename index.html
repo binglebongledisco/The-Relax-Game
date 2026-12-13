@@ -319,7 +319,6 @@ body.ig::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;b
 <div id="setp"><div class="spc"><h2>⚙️ Settings</h2><p class="spsub">Customize how the game looks, sounds, and controls. Everything is saved automatically.</p><div id="setbody"></div><button id="setdone">Done</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="stars.js"></script>
 <script>
 var DIMON=0,DIMY=500,cutT=0,DIMIN=-1,PERF=false,NIGHT=false;
 // ============================================================
@@ -430,7 +429,7 @@ function applyPerf(){
 function applyDayNight(){
  if(!sun||!hemi||!skyM)return;
  const b=$('daynightbtn');if(b){b.textContent=(NIGHT?'\uD83C\uDF19':'\u2600\uFE0F')+' Time of Day: '+(NIGHT?'Night':'Day');b.classList.toggle('on',NIGHT)}
- skyM.material.uniforms.uNight.value=NIGHT?1:0;starU.uNight.value=NIGHT?1:0;
+ skyM.material.uniforms.uNight.value=NIGHT?1:0;
  sun.color.setHex(NIGHT?0x8fa8ff:0xfff0d8);sun.intensity=NIGHT?0.22:1.1;
  hemi.color.setHex(NIGHT?0x3a4a80:0xbfd8ff);hemi.groundColor.setHex(NIGHT?0x101828:0x7a4a6a);hemi.intensity=NIGHT?0.35:0.85;
  if(NIGHT)FOG0.setHex(0x0b1826);else FOG0.setHex(0xb9cfe6);
@@ -473,13 +472,7 @@ const skyM=new T.Mesh(new T.SphereGeometry(300,16,12),new T.ShaderMaterial({side
 vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
 fragmentShader:'varying vec3 vD;uniform vec3 uSun;uniform float uT;'+NZ+SKY2+'void main(){gl_FragColor=vec4(sky(normalize(vD),uSun,uT),1.);}'}));
 skyM.material.uniforms.uNight={value:0};skyM.material.fragmentShader=skyM.material.fragmentShader.replace('uniform vec3 uSun;uniform float uT;','uniform vec3 uSun;uniform float uT;uniform float uNight;').replace('gl_FragColor=vec4(sky(normalize(vD),uSun,uT),1.);','vec3 _sk=sky(normalize(vD),uSun,uT);_sk=mix(_sk,_sk*vec3(.18,.22,.42)+vec3(.01,.015,.04),uNight);gl_FragColor=vec4(_sk,1.);');skyM.material.needsUpdate=true;skyM.frustumCulled=false;skyM.renderOrder=1;scene.add(skyM);
-// STARFIELD (Patch A: infrastructure; data added by Patch B)
-const starU={uNight:{value:0},uScale:{value:Math.min(devicePixelRatio||1,2)}};
-const starMat=new T.ShaderMaterial({uniforms:starU,vertexShader:'attribute vec3 aColor;attribute float size;uniform float uNight;uniform float uScale;varying vec3 vC;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=(projectionMatrix*mv).xyww;gl_PointSize=max(1.0,(size-30.0)*0.03)*uScale;vC=aColor;vA=uNight;}',fragmentShader:'varying vec3 vC;varying float vA;void main(){vec2 d=gl_PointCoord-vec2(0.5);float r=length(d);if(r>0.5)discard;float a=smoothstep(0.5,0.15,r)*vA;gl_FragColor=vec4(vC,a);}',blending:T.NormalBlending,depthWrite:false,depthTest:true,transparent:true,fog:false});
-const starPoints=new T.Points(new T.BufferGeometry(),starMat);
-starPoints.frustumCulled=false;starPoints.renderOrder=2;
-(function(){let b64=window.STAR_DATA_B64||'';if(!b64)return;let bin;try{bin=atob(b64)}catch(e){return}const buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);const n=Math.floor(buf.length/16);if(n<1)return;const pos=new Float32Array(n*3),col=new Float32Array(n*3),siz=new Float32Array(n);const dv=new DataView(buf.buffer);for(let i=0;i<n;i++){const o=i*16;pos[i*3]=dv.getFloat32(o,true);pos[i*3+1]=dv.getFloat32(o+4,true);pos[i*3+2]=dv.getFloat32(o+8,true);col[i*3]=dv.getUint8(o+12)/255;col[i*3+1]=dv.getUint8(o+13)/255;col[i*3+2]=dv.getUint8(o+14)/255;siz[i]=dv.getUint8(o+15);}const g=starPoints.geometry;g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('aColor',new T.BufferAttribute(col,3));g.setAttribute('size',new T.BufferAttribute(siz,1));})();
-scene.add(starPoints);
+
 const WR=[...Array(10)].map(()=>new THREE.Vector4(0,0,-99,0));let wri=0,wkT=0,wasW=false,trauma=0;function ripple(x,z,s){WR[wri++%10].set(x,z,U.uT.value,s)}function shake(a){trauma=Math.min(1,trauma+a)}
 const RT=new T.WebGLRenderTarget(256,144,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBFormat}),rcam=new T.PerspectiveCamera(),rTM=new T.Matrix4(),rPl=new T.Plane(new V3(0,1,0),0),_rd=new V3(),_ru=new V3();let rtOK=false;
 function reflectPass(uw){
@@ -1280,7 +1273,7 @@ function cineCam(p){const S=x=>x*x*(3-2*x),cl=x=>Math.min(1,Math.max(0,x)),L=(a,
  h=p<.3?L(.9,.35,p/.3):p<.5?L(.35,.7,(p-.3)/.2):p<.82?L(.7,1.9,(p-.5)/.32):1.6,f=p<.3?L(0,.5,p/.3):p<.5?L(.5,1.3,(p-.3)/.2):p<.82?L(1.3,2.1,(p-.5)/.32):2.1,
  tx=P.x+Fx*f,tz=P.z+Fz*f,ty=P.y+(p<.5?.8:L(.8,1.5,(p-.5)/.32)),c=Math.cos(th),s=Math.sin(th);
  _cp.copy(cam.position);_cq.copy(cam.quaternion);cam.position.set(tx+(-Fx*c-Fz*s)*r,Math.max(P.y+.5+h,H(tx,tz)+.7),tz+(Fx*s-Fz*c)*r);cam.lookAt(tx,ty,tz);
- _c3.copy(cam.position);_c4.copy(cam.quaternion);cam.position.copy(_cp).lerp(_c3,k);cam.quaternion.copy(_cq).slerp(_c4,k);skyM.position.copy(cam.position);if(starPoints)starPoints.position.copy(cam.position)}
+ _c3.copy(cam.position);_c4.copy(cam.quaternion);cam.position.copy(_cp).lerp(_c3,k);cam.quaternion.copy(_cq).slerp(_c4,k);skyM.position.copy(cam.position)}
 function bpUpdate(n){if(n===bnear)return;bnear=n;const b=$('bprompt');b.style.display=n<0?'none':'block';b.textContent=n===0?'🚤 Drive (E)':'💺 Seat (E)'}
 function boardBoat(s){if(inBoat||boat.occupants[s]!==null)return;inBoat=true;mySeat=s;boat.occupants[s]='me';if(held)toss(0);$('lb').style.display='block';bpUpdate(-1)}
 $('bprompt').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(bnear>=0)boardBoat(bnear)};
