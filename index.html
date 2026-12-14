@@ -604,6 +604,35 @@ P.push([new T.TorusGeometry(2.3,.12,8,24).rotateX(Math.PI/2).translate(0,.36,0),
 for(let k=0;k<4;k++){const a=k/4*6.2832;P.push([new T.CylinderGeometry(.17,.17,.5,8),mt(Math.cos(a)*1.9,.33,Math.sin(a)*1.9),[1,.85,.2],0,()=>2])}
 return mergeParts(P)})();
 const padM=new T.MeshLambertMaterial({vertexColors:true});
+const padGgold=(()=>{const P=[];
+P.push([new T.CylinderGeometry(2.2,2.4,.35,20),new M4(),[.42,.32,.08],0,()=>1]);
+P.push([new T.CylinderGeometry(1.75,1.75,.12,20).translate(0,.24,0),new M4(),[1.0,.82,.22],0,()=>1.6]);
+P.push([new T.TorusGeometry(2.3,.12,8,24).rotateX(Math.PI/2).translate(0,.36,0),new M4(),[1.0,.93,.55],0,()=>1]);
+for(let k=0;k<4;k++){const a=k/4*6.2832;P.push([new T.CylinderGeometry(.17,.17,.5,8),mt(Math.cos(a)*1.9,.33,Math.sin(a)*1.9),[1,.95,.4],0,()=>2])}
+return mergeParts(P)})();
+const poofs=[];
+function goldPoof(x,y,z){
+  for(let i=0;i<14;i++){
+    const m=new T.SpriteMaterial({map:halo,color:i%3?0xffe08a:0xfff4c8,transparent:true,opacity:.9,depthWrite:false,fog:false});
+    const s=new T.Sprite(m);
+    const a=Math.random()*6.2832,sp=.8+Math.random()*1.8;
+    s.position.set(x,y+Math.random()*.4,z);
+    s.scale.setScalar(.3+Math.random()*.35);
+    scene.add(s);
+    poofs.push({s,vx:Math.cos(a)*sp,vy:1.2+Math.random()*1.8,vz:Math.sin(a)*sp,t:0,dur:.7+Math.random()*.35,s0:s.scale.x});
+  }
+}
+function updatePoofs(dt){
+  for(let i=poofs.length-1;i>=0;i--){
+    const p=poofs[i];p.t+=dt;
+    if(p.t>=p.dur){scene.remove(p.s);p.s.material.dispose();poofs.splice(i,1);continue}
+    const k=p.t/p.dur;
+    p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;
+    p.vy*=1-1.2*dt;
+    p.s.scale.setScalar(p.s0*(1+k*1.8));
+    p.s.material.opacity=.9*(1-k);
+  }
+}
 const padPool=[];const PAD_MAX=999999;
 let padReady=false;
 let padAchieved=false;
@@ -1458,7 +1487,7 @@ if(!inGame){home(dt);return}if(rm)updateRemotes(dt);
 if(pulledBy && performance.now()-lastPullT>800)pulledBy=null;
 else if(pulledBy && (Math.hypot(mv.x,mv.y)>0.35||jump) && performance.now()-pullStartT>3000)pulledBy=null;
 if(myKo>0){myKo=Math.max(0,myKo-dt);if(myKo===0)hud('back up')}
-  for(const pad of padPool)if(pad.userData.cooldown>0)pad.userData.cooldown-=dt;
+  for(const pad of padPool)if(pad.userData.cooldown>0)pad.userData.cooldown-=dt;updatePoofs(dt);
 let bobX=0,bobY=0,bobRoll=0;
 let ix=cutT>0?0:Math.max(-1,Math.min(1,mv.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)));
 let iy=cutT>0?0:Math.max(-1,Math.min(1,mv.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)));
@@ -1535,7 +1564,7 @@ else{
       if(P.y<pad.userData.cy-.4||P.y>pad.userData.cy+2)continue;
       pad.userData.cooldown=1.4;
       const _padUp=new T.Vector3(0,1,0).applyQuaternion(pad.quaternion);
-      P.v.x+=_padUp.x*22;P.v.y=_padUp.y*22;P.v.z+=_padUp.z*22;launchVx=_padUp.x*22;launchVz=_padUp.z*22;
+      const _pm=pad.userData.golden?2:1;P.v.x+=_padUp.x*22*_pm;P.v.y=_padUp.y*22*_pm;P.v.z+=_padUp.z*22*_pm;launchVx=_padUp.x*22*_pm;launchVz=_padUp.z*22*_pm;
       sfx('launch');
       shake(.35);
       ripple(P.x,P.z,1.6);
@@ -1608,7 +1637,10 @@ for(let i=0;i<rocks.length;i++){const r=rocks[i],u=r.u;
         if(qdy<-1.5||qdy>3)continue;
         u.padCd=1.0;u.rest=false;u.skip=0;
         const _pu=new T.Vector3(0,1,0).applyQuaternion(pad.quaternion);
-        u.v.x=u.v.x*.4+_pu.x*16;u.v.y=Math.max(3,_pu.y*20);u.v.z=u.v.z*.4+_pu.z*16;
+        const _bv=u.kind===1&&!pad.userData.golden&&u.v.length()>4;
+        const _pm=pad.userData.golden?2:1;
+        u.v.x=(u.v.x*.4+_pu.x*16)*_pm;u.v.y=Math.max(3,_pu.y*20)*_pm;u.v.z=(u.v.z*.4+_pu.z*16)*_pm;
+        if(_bv){pad.userData.golden=true;for(const ch of pad.children){if(ch.isMesh)ch.geometry=padGgold;if(ch.isSprite)ch.material.color.setHex(0xffcc33);}goldPoof(pad.userData.cx,pad.userData.cy+.6,pad.userData.cz);sfx('boing');const _ge=document.getElementById('bn');if(_ge){_ge.innerHTML='<small>trampoline</small>golden!';_ge.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>_ge.classList.remove('on'),4200)}addMsg('✦','golden trampoline!',0.12);}
         sfx('launch');ripple(r.position.x,r.position.z,.6);
         break;
       }
@@ -1670,7 +1702,7 @@ function trySpawnPad(ox,oz){if(!padReady)return;const gx=Math.floor(ox/PAD_CELL)
   const m=new T.Mesh(padG,padM);m.castShadow=true;g.add(m);
   const sp=new T.Sprite(new T.SpriteMaterial({map:halo,color:0x66ddff,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:.45}));
   sp.position.y=.55;sp.scale.set(3.2,3.2,1);g.add(sp);
-  scene.add(g);g.userData.gk=gk;g.userData.cx=site.x;g.userData.cz=site.z;g.userData.cy=site.y;g.userData.cooldown=0;
+  scene.add(g);g.userData.gk=gk;g.userData.cx=site.x;g.userData.cz=site.z;g.userData.cy=site.y;g.userData.cooldown=0;g.userData.golden=false;
   padPool.push(g);
   if(padPool.length>PAD_MAX){let far=-1,fi=-1;for(let i=0;i<padPool.length;i++){const p=padPool[i];const d2=(p.userData.cx-P.x)*(p.userData.cx-P.x)+(p.userData.cz-P.z)*(p.userData.cz-P.z);if(d2>far){far=d2;fi=i}}if(fi>=0){scene.remove(padPool[fi]);padPool.splice(fi,1)}}}
 spawnAllPads();
