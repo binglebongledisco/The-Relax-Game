@@ -434,7 +434,7 @@ function applyDayNight(){
  hemi.color.setHex(NIGHT?0x3a4a80:0xbfd8ff);hemi.groundColor.setHex(NIGHT?0x101828:0x7a4a6a);hemi.intensity=NIGHT?0.35:0.85;
  if(NIGHT)FOG0.setHex(0x0b1826);else FOG0.setHex(0xb9cfe6);
  if(!DIMON)fogC.copy(FOG0);
- if(typeof lhPool!=='undefined')for(const L of lhPool){if(L.userData.light){L.userData.light.intensity=NIGHT?3:0;L.userData.light.visible=NIGHT}if(L.userData.beam)L.userData.beam.material.opacity=NIGHT?.22:.08;if(L.userData.halo)L.userData.halo.material.opacity=NIGHT?.85:.55}
+ if(typeof lhPool!=='undefined')for(const L of lhPool){if(L.userData.light){L.userData.light.intensity=NIGHT?2.4:0;L.userData.light.visible=NIGHT}if(L.userData.beam){L.userData.beam.material.uniforms.uVis.value=NIGHT?1.0:.15;L.userData.beam.material.uniforms.uNight.value=NIGHT?1.0:0.0}if(L.userData.halo)L.userData.halo.material.opacity=NIGHT?.95:.25}
 }
 try{NIGHT=localStorage.getItem('rlx-night')==='1'}catch(_){}
 var _dnb=$('daynightbtn');if(_dnb)_dnb.onpointerdown=function(e){if(e){e.preventDefault();e.stopPropagation()}NIGHT=!NIGHT;try{localStorage.setItem('rlx-night',NIGHT?'1':'0')}catch(_){}applyDayNight()};
@@ -666,11 +666,11 @@ function trySpawnLighthouse(ox,oz){const gx=Math.floor(ox/LH_CELL),gz=Math.floor
   const cx=site.x,cz=site.z;const g=new T.Group();g.position.set(cx,0,cz);
   const lm=new T.Mesh(lighthouseG,lighthouseM);lm.castShadow=true;g.add(lm);
   const isN=typeof NIGHT!=='undefined'&&NIGHT;
-  const sp=new T.Sprite(new T.SpriteMaterial({map:halo,color:0xffe088,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:isN?.85:.55}));
-  sp.position.set(0,39.3,0);sp.scale.set(4.5,4.5,1);g.add(sp);g.userData.halo=sp;
-  const beam=new T.Mesh(new T.CylinderGeometry(2.0,2.8,60,12,1,true).rotateX(Math.PI/2).translate(0,0,30),new T.MeshBasicMaterial({color:0xfff0b0,transparent:true,opacity:isN?.22:.08,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));
-  beam.position.set(0,39.3,0);g.add(beam);g.userData.beam=beam;
-  const pl=new T.PointLight(0xffe088,isN?3:0,80,1.5);
+  const sp=new T.Sprite(new T.SpriteMaterial({map:halo,color:0xfff2b0,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true,fog:false,opacity:isN?.95:.25}));
+  sp.position.set(0,39.3,0);sp.scale.set(6.8,6.8,1);sp.renderOrder=5;g.add(sp);g.userData.halo=sp;
+  const beam=new T.Mesh(new T.CylinderGeometry(5.5,0.8,60,16,1,true).rotateX(Math.PI/2).translate(0,0,30),new T.ShaderMaterial({uniforms:{uT:U.uT,uVis:{value:isN?1.0:.15},uNight:{value:isN?1.0:0.0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uT;uniform float uVis;uniform float uNight;varying vec2 vUv;void main(){float along=vUv.y;float fade=pow(1.-along,1.8);float core=pow(1.-along,5.)*1.4;float shimmer=.9+.1*sin(vUv.x*12.566+uT*3.5+along*8.);vec3 col=mix(vec3(1.,.92,.68),vec3(.75,.88,1.),uNight*.35)*(fade+core)*shimmer*1.9;gl_FragColor=vec4(col*uVis,1.);}',transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));
+  beam.position.set(0,39.3,0);beam.renderOrder=4;g.add(beam);g.userData.beam=beam;
+  const pl=new T.PointLight(0xffe088,isN?2.4:0,16,1.8);
   pl.position.set(0,39.3,0);pl.visible=isN;g.add(pl);g.userData.light=pl;
   scene.add(g);lhPool.push(g);g.userData.gk=gk;g.userData.colKey='lh_'+gk;
   addCollider(cx,cz,5.2,H(cx,cz),g.userData.colKey,46);
