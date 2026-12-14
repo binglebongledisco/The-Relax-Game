@@ -637,6 +637,7 @@ const padPool=[];const PAD_MAX=999999;
 let padReady=false;
 let padAchieved=false;
 let launchVx=0,launchVz=0;
+let TELESCOPE=null,TELE_POS=new V3(),scopeActive=false,scopeBtn=null,scopeStartYaw=0,scopeStartPitch=0,scopeFov=0;
 const colliders=[];
 function addCollider(x,z,r,y,key,h){colliders.push({x,z,r,y,key,h})}
 function clearCollidersByKey(key){for(let i=colliders.length-1;i>=0;i--)if(colliders[i].key===key)colliders.splice(i,1)}
@@ -1817,9 +1818,69 @@ let koGrace=0;function knockMe(by,vx,vz){if(myKo>0||performance.now()<koGrace)re
  if(held){const u=held.u;u.held=false;u.rest=false;u.thrownBy=null;u.v.set(0,.1,0);if(rm)rm.emit('thr',{i:u.idx,p:held.position.toArray().map(x=>+x.toFixed(2)),v:[0,.1,0]});held=null;$('gb').textContent='Grab'}
  if(dragging)stopDrag();const l=Math.hypot(vx,vz)||1;P.v.x+=vx/l*6;P.v.z+=vz/l*6;P.v.y=Math.max(P.v.y,5);
  if(rm)rm.emit('hit',{by});addMsg('·','You were knocked over by '+nameOf(by)+'!',.02)}
+function trySpawnTelescope(){
+  if(TELESCOPE){scene.remove(TELESCOPE);TELESCOPE=null}
+  const cx=P.x,cz=P.z;
+  let placed=false,px=0,pz=0,py=0;
+  for(let r=4;r<=22&&!placed;r+=1.4){
+    const steps=Math.max(8,Math.floor(r*4));
+    for(let k=0;k<steps;k++){
+      const a=k*(6.2832/steps)+r*.37;
+      const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+      const h=H(x,z);
+      if(h>1&&h<32&&slope(x,z,h)<0.55){px=x;pz=z;py=h;placed=true;break}
+    }
+  }
+  if(!placed){
+    for(let r=22;r<=80&&!placed;r+=2){
+      for(let k=0;k<32;k++){
+        const a=k*(6.2832/32);
+        const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+        const h=H(x,z);
+        if(h>1&&h<40){px=x;pz=z;py=h;placed=true;break}
+      }
+    }
+  }
+  if(!placed){px=cx+6;pz=cz;py=Math.max(H(px,pz),1.2)}
+  TELESCOPE=buildTelescope(px,py,pz);
+  TELE_POS.set(px,py,pz);
+  scene.add(TELESCOPE);
+}
+function buildTelescope(x,y,z){
+  const g=new T.Group();
+  g.position.set(x,y,z);
+  const metal=new T.MeshStandardMaterial({color:0x5a6a7a,roughness:.4,metalness:.8});
+  const brass=new T.MeshStandardMaterial({color:0xc89a3a,roughness:.35,metalness:.85,emissive:0x3a2800,emissiveIntensity:.4});
+  const lensM=new T.MeshStandardMaterial({color:0x88c8ff,roughness:.05,metalness:.6,emissive:0x5588cc,emissiveIntensity:.8});
+  const base=new T.Mesh(new T.CylinderGeometry(.55,.62,.12,16),metal);
+  base.position.y=.06;base.castShadow=true;g.add(base);
+  const col=new T.Mesh(new T.CylinderGeometry(.08,.1,1.0,10),metal);
+  col.position.y=.62;col.castShadow=true;g.add(col);
+  const pivot=new T.Mesh(new T.SphereGeometry(.13,12,10),brass);
+  pivot.position.y=1.15;pivot.castShadow=true;g.add(pivot);
+  const md=SUN.clone().normalize();
+  const tq=new T.Quaternion().setFromUnitVectors(new V3(0,1,0),md);
+  const tube=new T.Mesh(new T.CylinderGeometry(.13,.18,1.4,16),brass);
+  tube.position.set(md.x*.7,1.15+md.y*.7,md.z*.7);
+  tube.quaternion.copy(tq);tube.castShadow=true;g.add(tube);
+  const b1=new T.Mesh(new T.CylinderGeometry(.21,.21,.08,16),metal);
+  b1.position.set(md.x*.35,1.15+md.y*.35,md.z*.35);b1.quaternion.copy(tq);g.add(b1);
+  const b2=new T.Mesh(new T.CylinderGeometry(.19,.19,.08,16),metal);
+  b2.position.set(md.x*1.05,1.15+md.y*1.05,md.z*1.05);b2.quaternion.copy(tq);g.add(b2);
+  const lens=new T.Mesh(new T.CylinderGeometry(.11,.11,.08,16),lensM);
+  lens.position.set(md.x*1.38,1.15+md.y*1.38,md.z*1.38);lens.quaternion.copy(tq);g.add(lens);
+  const eye=new T.Mesh(new T.CylinderGeometry(.05,.05,.15,10),metal);
+  eye.position.set(-md.x*.15,1.15-md.y*.15,-md.z*.15);eye.quaternion.copy(tq);g.add(eye);
+  const sp=new T.Sprite(new T.SpriteMaterial({map:halo,color:0x66ddff,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:.35}));
+  sp.position.y=1.15;sp.scale.set(2.2,2.2,1);g.add(sp);
+  g.userData.isTelescope=true;
+  g.userData.cx=x;g.userData.cy=y;g.userData.cz=z;
+  return g;
+}
 function spawnAllPads(){
   padReady=true;
   for(const c of pool)if(c.cx!==1e9)trySpawnPad(c.cx*CS,c.cz*CS);
+  trySpawnTelescope();
 }
 function trySpawnPad(ox,oz){if(!padReady)return;const gx=Math.floor(ox/PAD_CELL),gz=Math.floor(oz/PAD_CELL);const site=padSite(gx,gz);if(!site)return;
   const gk=gx+','+gz;for(const p of padPool)if(p.userData.gk===gk)return;
