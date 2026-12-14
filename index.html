@@ -1309,7 +1309,7 @@ function bpUpdate(n){if(n===bnear)return;bnear=n;const b=$('bprompt');b.style.di
 // MOON PORTAL SYSTEM (Stage 1: button + growing gray vortex)
 // Completely separate from the PC/PORT/DIMON dimension system.
 // ============================================================
-let IN_MOON=0,MOON_TELEPORT_COOLDOWN=0;
+let IN_MOON=0,MOON_TELEPORT_COOLDOWN=0,EARTH_STATE=null,MOON_FADE=null;const MOON_SEED='moon_fixed_seed_v1';
 const MOON_PORTALS=[];
 let MOON_PORTAL_BTN=null;
 function spawnMoonVortex(g,c){
@@ -1330,11 +1330,47 @@ function spawnMoonVortex(g,c){
   scene.add(mesh);
   MOON_PORTALS.push({mesh,mat,c:c,pos:new T.Vector3(c.x,y,c.z),rot:a,t0:performance.now(),growDur:2200});
 }
+function moonFadeEl(){
+  if(MOON_FADE)return MOON_FADE;
+  const f=document.createElement('div');
+  f.id='moonfade';
+  f.style.cssText='position:fixed;inset:0;background:#000;z-index:70;opacity:0;pointer-events:none;transition:opacity .5s ease';
+  document.body.appendChild(f);
+  MOON_FADE=f;
+  return f;
+}
 function enterMoonVortex(){
-  const e=document.getElementById('bn');
-  if(e){e.innerHTML='<small>portal</small>the moon calls...';e.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>e.classList.remove('on'),4200)}
-  addMsg('✦','the portal pulls at you...',0.65);
+  if(IN_MOON||DIMON||cutT>0||myKo>0||inBoat)return;
   MOON_TELEPORT_COOLDOWN=5.0;
+  if(typeof held!=='undefined'&&held){held.u.held=false;held=null;const gb=document.getElementById('gb');if(gb)gb.textContent='Grab'}
+  const f=moonFadeEl();
+  f.style.opacity='1';
+  addMsg('✦','traveling to the moon...',0.65);
+  sfx('boing');
+  setTimeout(()=>{
+    EARTH_STATE={seed:SEED,x:P.x,z:P.z,ya:ya,pt:pt};
+    IN_MOON=1;
+    setSeed(MOON_SEED);
+    let moonX=0,moonZ=0,found=false;
+    for(let tries=0;tries<30&&!found;tries++){
+      const ang=Math.random()*6.283;
+      const rad=Math.random()*80;
+      const x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
+      const h=H(x,z);
+      if(h>1&&slope(x,z,h)<0.4){moonX=x;moonZ=z;found=true}
+    }
+    P.x=moonX;P.z=moonZ;
+    regen(MOON_SEED,true);
+    setTimeout(()=>{
+      f.style.opacity='0';
+      setTimeout(()=>{
+        const bn2=document.getElementById('bn');
+        if(bn2){bn2.innerHTML='<small>achievement</small>welcome to the moon';bn2.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bn2.classList.remove('on'),5200)}
+        addMsg('✦','welcome to the moon',0.65);
+        sfx('disc');
+      }, 550);
+    }, 100);
+  }, 550);
 }
 function moonPortalTick(dt){
   if(MOON_TELEPORT_COOLDOWN>0)MOON_TELEPORT_COOLDOWN-=dt;
