@@ -607,6 +607,7 @@ const padM=new T.MeshLambertMaterial({vertexColors:true});
 const padPool=[];const PAD_MAX=999999;
 let padReady=false;
 let padAchieved=false;
+let launchVx=0,launchVz=0;
 const colliders=[];
 function addCollider(x,z,r,y,key,h){colliders.push({x,z,r,y,key,h})}
 function clearCollidersByKey(key){for(let i=colliders.length-1;i>=0;i--)if(colliders[i].key===key)colliders.splice(i,1)}
@@ -882,7 +883,7 @@ function regen(q,keepPos){
   for(const p of padPool)scene.remove(p);
   padPool.length=0;
   if(keepPos){P.x=kx;P.z=kz;} else spawn();
-  P.v.set(0,0,0);
+  P.v.set(0,0,0);launchVx=0;launchVz=0;
   for(const c of pool)c.cx=1e9;
   chunks(true);
   reseedItems();
@@ -1521,7 +1522,7 @@ else{
     resolvePointCollisions(P,P.y,0.4);
     cam.position.set(P.x,P.y+1.6,P.z);cam.rotation.set(pt,ya,0);cam.getWorldDirection(fw);rt.set(Math.cos(ya),0,-Math.sin(ya));
   }
-  else{const runMod=running?1.85:1;const sp=(g<.1?3:5.2)*runMod,tx=(-sy*iy+cy*ix)*sp,tz=(-cy*iy-sy*ix)*sp;
+  else{const runMod=running?1.85:1;const sp=(g<.1?3:5.2)*runMod,tx=(-sy*iy+cy*ix)*sp+launchVx,tz=(-cy*iy-sy*ix)*sp+launchVz;
     P.v.x+=(tx-P.v.x)*k;P.v.z+=(tz-P.v.z)*k;P.x+=P.v.x*dt;P.z+=P.v.z*dt;
     resolvePointCollisions(P,P.y,0.4);
     const g2=H(P.x,P.z);P.v.y-=18*dt;P.y+=P.v.y*dt;if(g2<-.6&&P.v.y>0&&P.y>gYw+1.4)P.v.y=0;
@@ -1534,7 +1535,7 @@ else{
       if(P.y<pad.userData.cy-.4||P.y>pad.userData.cy+2)continue;
       pad.userData.cooldown=1.4;
       const _padUp=new T.Vector3(0,1,0).applyQuaternion(pad.quaternion);
-      P.v.x+=_padUp.x*22;P.v.y=_padUp.y*22;P.v.z+=_padUp.z*22;
+      P.v.x+=_padUp.x*22;P.v.y=_padUp.y*22;P.v.z+=_padUp.z*22;launchVx=_padUp.x*22;launchVz=_padUp.z*22;
       sfx('launch');
       shake(.35);
       ripple(P.x,P.z,1.6);
@@ -1545,6 +1546,7 @@ else{
       break;
     }
   }
+  if(launchVx||launchVz){const _ld=Math.exp(-dt*0.8);launchVx*=_ld;launchVz*=_ld;if(Math.abs(launchVx)<0.02)launchVx=0;if(Math.abs(launchVz)<0.02)launchVz=0}
   const spd=Math.min(1.55,Math.hypot(P.v.x,P.v.z)/5.2);
   const air=!swim&&P.y>H(P.x,P.z)+.35;
   {const inW=g<-.05&&P.y<.45;if(inW&&spd>.12&&(wkT-=dt)<0){wkT=swim?.28:.4;ripple(P.x,P.z,Math.min(1.2,spd*(swim?.9:.6))+.15)}if(inW&&!wasW&&P.v.y<-1.5){ripple(P.x,P.z,1.6);shake(.1)}wasW=inW}
