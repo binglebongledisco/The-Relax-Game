@@ -1611,7 +1611,7 @@ cv.oncontextmenu=e=>e.preventDefault();setTimeout(()=>$('hint').style.opacity=0,
 chunks(true);let last=performance.now(),fr=0,ema=16,wasUw=null;
 function loop(now){requestAnimationFrame(loop);const raw=now-last;last=now;const dt=Math.min(raw/1000,.05);ema+=(raw-ema)*.05;
 if(fr%30===0){for(const r of rocks)if(r.u.remoteHeld&&!rem[r.u.remoteHeld])r.u.remoteHeld=null;if(dragging&&!rem[dragging]){dragging=null;$('gb').textContent='Grab'}if(pulledBy&&performance.now()-lastPullT>1500)pulledBy=null}
-if(!PERF&&++fr%45===0){if(ema>22&&pr>PRMIN){pr=Math.max(PRMIN,pr-.1);rs()}else if(ema<12&&pr<PMAX){pr=Math.min(PMAX,pr+.05);rs()}}
+++fr;if(!PERF&&fr%45===0){if(ema>22&&pr>PRMIN){pr=Math.max(PRMIN,pr-.1);rs()}else if(ema<12&&pr<PMAX){pr=Math.min(PMAX,pr+.05);rs()}}
 U.uT.value+=dt;PDT=dt;
 if(HIGHP!=='highp'&&U.uT.value>=UT_WRAP){U.uT.value-=UT_WRAP;for(let i=0;i<WR.length;i++)WR[i].z-=UT_WRAP;}
 if(joy!==null&&!downPtrs.has(joy))releasePtr(joy);
@@ -1813,7 +1813,7 @@ for(let i=0;i<rocks.length;i++){const r=rocks[i],u=r.u;
     const gy=H(r.position.x,r.position.z)+u.r*.5;
     if(r.position.y<gy){r.position.y=gy;tdone(r);
       if(u.v.y<-2){u.v.y*=-(u.b||.3);u.v.x*=.7;u.v.z*=.7}else{u.v.y=0;u.v.x*=.85;u.v.z*=.85;if(Math.hypot(u.v.x,u.v.z)<.4){u.rest=true;u.skip=0}}}}
-  if(i===fr%rocks.length&&(u.rest||u.fl)&&r.position.distanceToSquared(P)>3600)place(r);
+  if((u.rest||u.fl)&&r.position.distanceToSquared(P)>3600)place(r);
   if(u.kind===4&&r.position.distanceToSquared(P)<3){orbs++;sfx('orb');hud('orb!');place(r)}}
 if(inGame){mergeT-=dt;if(mergeT<=0){mergeT=.35;tryMergeBurgers()}}
 for(const o of activeOres){if(o.flash>0){o.flash=Math.max(0,o.flash-dt*4);o.sp.material.opacity=.35+o.flash*.55;o.sp.scale.set(1.1+o.flash*1.1,1.1+o.flash*1.1,1)}
