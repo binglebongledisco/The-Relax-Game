@@ -1623,8 +1623,9 @@ if(myKo>0){myKo=Math.max(0,myKo-dt);if(myKo===0)hud('back up')}
   for(const pad of padPool)if(pad.userData.cooldown>0)pad.userData.cooldown-=dt;updatePoofs(dt);
 if(scopeActive){ya=Math.atan2(-SUN.x,-SUN.z);pt=Math.asin(Math.max(-1,Math.min(1,SUN.y)));mv.x=0;mv.y=0;}
 if(TELESCOPE){
+  TELESCOPE.visible=NIGHT;
   const _td2=Math.hypot(P.x-TELE_POS.x,P.z-TELE_POS.z);
-  const _nearT=_td2<3.2 && Math.abs(P.y-TELE_POS.y)<2.5;
+  const _nearT=NIGHT && _td2<3.2 && Math.abs(P.y-TELE_POS.y)<2.5;
   if(_nearT && !scopeActive && !inBoat && myKo===0 && !IN_MOON && !DIMON){
     if(!scopeBtn){scopeBtn=document.getElementById('usb');if(scopeBtn)scopeBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();enterScope()};}
     if(scopeBtn)scopeBtn.style.display='block';
@@ -1902,13 +1903,11 @@ function enterScope(){
   if(scopeActive||IN_MOON||DIMON||cutT>0||myKo>0||inBoat||pulledBy)return;
   scopeActive=true;
   scopeStartYaw=ya;scopeStartPitch=pt;scopeFov=cam.fov;
-  scopeSavedNight=skyM.material.uniforms.uNight.value;
-  skyM.material.uniforms.uNight.value=1;
   cam.fov=8;cam.updateProjectionMatrix();
   ya=Math.atan2(-SUN.x,-SUN.z);pt=Math.asin(Math.max(-1,Math.min(1,SUN.y)));
   const _s=document.getElementById('scope');if(_s)_s.classList.add('on');
   _scopeSavedDisplay={};
-  for(const id of ['gb','jb','lb','rb','ebt','usb','jr']){const e=document.getElementById(id);if(e){_scopeSavedDisplay[id]=e.style.display;e.style.display='none'}}
+  for(const id of ['gb','jb','lb','rb','ebt','usb','jr','daynightbtn']){const e=document.getElementById(id);if(e){_scopeSavedDisplay[id]=e.style.display;e.style.display='none'}}
   const _scx=document.getElementById('scx');if(_scx)_scx.onpointerdown=e=>{e.preventDefault();e.stopPropagation();exitScope()};
 }
 function exitScope(){
@@ -1916,7 +1915,6 @@ function exitScope(){
   scopeActive=false;
   ya=scopeStartYaw;pt=scopeStartPitch;
   cam.fov=scopeFov||SET.fov;cam.updateProjectionMatrix();
-  if(skyM&&skyM.material&&skyM.material.uniforms&&skyM.material.uniforms.uNight)skyM.material.uniforms.uNight.value=scopeSavedNight;
   const _s=document.getElementById('scope');if(_s)_s.classList.remove('on');
   for(const id in _scopeSavedDisplay){const e=document.getElementById(id);if(e)e.style.display=_scopeSavedDisplay[id]}
   _scopeSavedDisplay={};
