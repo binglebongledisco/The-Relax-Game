@@ -1710,7 +1710,7 @@ else{
       if(P.y<pad.userData.cy-.4||P.y>pad.userData.cy+2)continue;
       pad.userData.cooldown=1.4;
       const _padUp=new T.Vector3(0,1,0).applyQuaternion(pad.quaternion);
-      const _pm=pad.userData.golden?2:1;P.v.x+=_padUp.x*22*_pm;P.v.y=_padUp.y*22*_pm;P.v.z+=_padUp.z*22*_pm;launchVx=_padUp.x*22*_pm;launchVz=_padUp.z*22*_pm;
+      const _pm=pad.userData.mult||1;P.v.x+=_padUp.x*22*_pm;P.v.y=_padUp.y*22*_pm;P.v.z+=_padUp.z*22*_pm;launchVx=_padUp.x*22*_pm;launchVz=_padUp.z*22*_pm;
       sfx('launch');
       shake(.35);
       ripple(P.x,P.z,1.6);
@@ -1783,10 +1783,11 @@ for(let i=0;i<rocks.length;i++){const r=rocks[i],u=r.u;
         if(qdy<-1.5||qdy>3)continue;
         u.padCd=1.0;u.rest=false;u.skip=0;
         const _pu=new T.Vector3(0,1,0).applyQuaternion(pad.quaternion);
-        const _bv=u.kind===1&&!pad.userData.golden&&u.v.length()>4;
-        const _pm=pad.userData.golden?2:1;
+        const _bbHit=u.kind===1&&u.v.length()>4;
+        if(_bbHit){if(!pad.userData.golden){pad.userData.golden=true;for(const ch of pad.children){if(ch.isMesh)ch.geometry=padGgold;}}pad.userData.mult=(pad.userData.mult||1)*2;const _hue=Math.max(0,.13-Math.log2(pad.userData.mult)*.02);for(const ch of pad.children)if(ch.isSprite)ch.material.color.setHSL(_hue,1,.55);}
+        const _pm=pad.userData.mult||1;
         u.v.x=(u.v.x*.4+_pu.x*16)*_pm;u.v.y=Math.max(3,_pu.y*20)*_pm;u.v.z=(u.v.z*.4+_pu.z*16)*_pm;
-        if(_bv){pad.userData.golden=true;for(const ch of pad.children){if(ch.isMesh)ch.geometry=padGgold;if(ch.isSprite)ch.material.color.setHex(0xffcc33);}goldPoof(pad.userData.cx,pad.userData.cy+.6,pad.userData.cz);sfx('boing');const _ge=document.getElementById('bn');if(_ge){_ge.innerHTML='<small>trampoline</small>golden!';_ge.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>_ge.classList.remove('on'),4200)}addMsg('✦','golden trampoline!',0.12);}
+        if(_bbHit){goldPoof(pad.userData.cx,pad.userData.cy+.6,pad.userData.cz);sfx('boing');const _ge=document.getElementById('bn');if(_ge){_ge.innerHTML='<small>trampoline</small>golden x'+_pm+'!';_ge.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>_ge.classList.remove('on'),4200)}addMsg('✦','golden trampoline! x'+_pm,0.12);}
         sfx('launch');ripple(r.position.x,r.position.z,.6);
         break;
       }
@@ -1813,7 +1814,7 @@ for(let i=0;i<rocks.length;i++){const r=rocks[i],u=r.u;
     const gy=H(r.position.x,r.position.z)+u.r*.5;
     if(r.position.y<gy){r.position.y=gy;tdone(r);
       if(u.v.y<-2){u.v.y*=-(u.b||.3);u.v.x*=.7;u.v.z*=.7}else{u.v.y=0;u.v.x*=.85;u.v.z*=.85;if(Math.hypot(u.v.x,u.v.z)<.4){u.rest=true;u.skip=0}}}}
-  if((u.rest||u.fl)&&r.position.distanceToSquared(P)>3600)place(r);
+  if((u.rest||(u.fl&&Math.abs(u.v.y)<3))&&r.position.distanceToSquared(P)>3600)place(r);
   if(u.kind===4&&r.position.distanceToSquared(P)<3){orbs++;sfx('orb');hud('orb!');place(r)}}
 if(inGame){mergeT-=dt;if(mergeT<=0){mergeT=.35;tryMergeBurgers()}}
 for(const o of activeOres){if(o.flash>0){o.flash=Math.max(0,o.flash-dt*4);o.sp.material.opacity=.35+o.flash*.55;o.sp.scale.set(1.1+o.flash*1.1,1.1+o.flash*1.1,1)}
@@ -1928,7 +1929,7 @@ function trySpawnPad(ox,oz){if(!padReady)return;const gx=Math.floor(ox/PAD_CELL)
   const m=new T.Mesh(padG,padM);m.castShadow=true;g.add(m);
   const sp=new T.Sprite(new T.SpriteMaterial({map:halo,color:0x66ddff,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false,opacity:.45}));
   sp.position.y=.55;sp.scale.set(3.2,3.2,1);g.add(sp);
-  scene.add(g);g.userData.gk=gk;g.userData.cx=site.x;g.userData.cz=site.z;g.userData.cy=site.y;g.userData.cooldown=0;g.userData.golden=false;
+  scene.add(g);g.userData.gk=gk;g.userData.cx=site.x;g.userData.cz=site.z;g.userData.cy=site.y;g.userData.cooldown=0;g.userData.golden=false;g.userData.mult=1;
   padPool.push(g);
   if(padPool.length>PAD_MAX){let far=-1,fi=-1;for(let i=0;i<padPool.length;i++){const p=padPool[i];const d2=(p.userData.cx-P.x)*(p.userData.cx-P.x)+(p.userData.cz-P.z)*(p.userData.cz-P.z);if(d2>far){far=d2;fi=i}}if(fi>=0){scene.remove(padPool[fi]);padPool.splice(fi,1)}}}
 spawnAllPads();
