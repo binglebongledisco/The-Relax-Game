@@ -1797,7 +1797,7 @@ for(let i=0;i<rocks.length;i++){const r=rocks[i],u=r.u;
     // SKIP: rock skipping logic - replaces the old splash-on-water check
     if(py>=0&&r.position.y<0&&gg<-.05){
       const hsp=Math.hypot(u.v.x,u.v.z),vy=-u.v.y,sk=u.skip||0;
-      if(gg<-.9&&hsp>4.2&&vy<hsp*.62&&sk<10){
+      if(gg<-.9&&hsp>4.2&&vy<hsp*.62){
         u.skip=sk+1;
         r.position.y=.05+u.r*.45;
         u.v.y=vy*(.36+Math.min(.18,(u.b||.3)*.4));
