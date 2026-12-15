@@ -325,7 +325,7 @@ body.ig::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;b
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-var DIMON=0,DIMY=500,cutT=0,DIMIN=-1,PERF=false,NIGHT=false;
+var DIMON=0,DIMY=500,cutT=0,DIMIN=-1,PERF=false,NIGHT=false,IN_MOON=0;
 // ============================================================
 //  SECURITY / UTILITY
 // ============================================================
@@ -353,7 +353,7 @@ function validateMsg(m){if(!m||typeof m!=='object')return null;if(typeof m.t!=='
 function safeText(el,txt){el.textContent='';el.appendChild(document.createTextNode(String(txt).slice(0,400)))}
 
 const T=THREE,V3=T.Vector3,$=id=>document.getElementById(id);
-var WG={ter:1,cav:.8,wx:0,ext:0};var WORLDO={ter:1,cav:1,ext:0};const U={uT:{value:0}},SUN=new V3(.6,.5,.45).normalize();
+var WG={ter:1,cav:.8,wx:0,ext:0};var WORLDO={ter:1,cav:1,ext:0};const U={uT:{value:0},uMoon:{value:0}},SUN=new V3(.6,.5,.45).normalize();
 
 const hs=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)};
 function vn(x,y){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v}
@@ -515,9 +515,9 @@ col=mix(col,vec3(1.),smoothstep(.2,.34,length(g))*.3);
 float d=length(uCam-vP);col=mix(col,uFog,1.-exp(-d*d*uFd*uFd));
 gl_FragColor=vec4(col,gl_FrontFacing?mix(.62,1.,f):.92);}`}));
 water.renderOrder=2;water.frustumCulled=false;scene.add(water);
-function patch(m,key,vcode){m.customProgramCacheKey=()=>key;m.onBeforeCompile=s=>{s.uniforms.uT=U.uT;
-s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;'+(vcode.pre||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+vcode.v);
-if(vcode.f)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;'+vcode.pre+NZ).replace('#include <color_fragment>',vcode.f).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(-gb.x*nr*1.2,0.,-gb.y*nr*1.2,0.)).xyz);')};return m}
+function patch(m,key,vcode){m.customProgramCacheKey=()=>key;m.onBeforeCompile=s=>{s.uniforms.uT=U.uT;s.uniforms.uMoon=U.uMoon;
+s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uMoon;'+(vcode.pre||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+vcode.v);
+if(vcode.f)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uMoon;'+vcode.pre+NZ).replace('#include <color_fragment>',vcode.f).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(-gb.x*nr*1.2,0.,-gb.y*nr*1.2,0.)).xyz);')};return m}
 const terrM=patch(new T.MeshLambertMaterial({precision:HIGHP}),'terr',{pre:'varying vec3 vW;varying float vS;',v:'vW=(modelMatrix*vec4(transformed,1.)).xyz;vW.y*=sign(modelMatrix[1][1]);vS=1.-objectNormal.y;',
 f:`float n1=fb(vW.xz*.15),n2=vn(vW.xz*2.2),n3=vn(vW.xz*11.);
 vec3 gr=mix(vec3(.1,.42,.04),vec3(.38,.72,.1),n1*.5+n2*.3+n3*.2);
@@ -1315,7 +1315,7 @@ function bpUpdate(n){if(n===bnear)return;bnear=n;const b=$('bprompt');b.style.di
 // MOON PORTAL SYSTEM (Stage 1: button + growing gray vortex)
 // Completely separate from the PC/PORT/DIMON dimension system.
 // ============================================================
-let IN_MOON=0,MOON_TELEPORT_COOLDOWN=0,EARTH_STATE=null,MOON_FADE=null;const MOON_SEED='moon_fixed_seed_v1';
+let MOON_TELEPORT_COOLDOWN=0,EARTH_STATE=null,MOON_FADE=null;const MOON_SEED='moon_fixed_seed_v1';
 const MOON_PORTALS=[];
 let MOON_PORTAL_BTN=null;
 function spawnMoonVortex(g,c){
