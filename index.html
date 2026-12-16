@@ -437,9 +437,9 @@ function applyDayNight(){
  if(!sun||!hemi||!skyM)return;
  const b=$('daynightbtn');if(b){b.textContent=(NIGHT?'\uD83C\uDF19':'\u2600\uFE0F')+' Time of Day: '+(NIGHT?'Night':'Day');b.classList.toggle('on',NIGHT)}
  skyM.material.uniforms.uNight.value=NIGHT?1:0;
- sun.color.setHex(NIGHT?0x8fa8ff:0xfff0d8);sun.intensity=NIGHT?0.22:1.1;
- hemi.color.setHex(NIGHT?0x3a4a80:0xbfd8ff);hemi.groundColor.setHex(NIGHT?0x101828:0x7a4a6a);hemi.intensity=NIGHT?0.35:0.85;
- if(NIGHT)FOG0.setHex(0x0b1826);else FOG0.setHex(0xb9cfe6);
+ if(IN_MOON){sun.color.setHex(0xfff0d8);sun.intensity=1.1;hemi.color.setHex(0x0a0a14);hemi.groundColor.setHex(0x040408);hemi.intensity=0.06;earthLight.intensity=0.14;}
+ else{sun.color.setHex(NIGHT?0x8fa8ff:0xfff0d8);sun.intensity=NIGHT?0.22:1.1;hemi.color.setHex(NIGHT?0x3a4a80:0xbfd8ff);hemi.groundColor.setHex(NIGHT?0x101828:0x7a4a6a);hemi.intensity=NIGHT?0.35:0.85;earthLight.intensity=0;}
+ if(IN_MOON)FOG0.setHex(0x000004);else if(NIGHT)FOG0.setHex(0x0b1826);else FOG0.setHex(0xb9cfe6);
  if(!DIMON)fogC.copy(FOG0);
  if(typeof lhPool!=='undefined')for(const L of lhPool){if(L.userData.light){L.userData.light.intensity=NIGHT?2.4:0;L.userData.light.visible=NIGHT}if(L.userData.beam){L.userData.beam.material.uniforms.uVis.value=NIGHT?1.0:.15;L.userData.beam.material.uniforms.uNight.value=NIGHT?1.0:0.0}if(L.userData.halo)L.userData.halo.material.opacity=NIGHT?.95:.25}
 }
@@ -475,10 +475,11 @@ const hemi=new T.HemisphereLight(0xbfd8ff,0x7a4a6a,.85);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0d8,1.1);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 const sc=sun.shadow.camera;sc.left=sc.bottom=-36;sc.right=sc.top=36;sc.near=1;sc.far=170;sun.shadow.bias=-.0006;
 scene.add(sun,sun.target);
+const earthLight=new T.DirectionalLight(0x3a5a90,0);const EARTH_DIR=new T.Vector3(-.1,.72,-.68).normalize();earthLight.position.copy(EARTH_DIR).multiplyScalar(100);scene.add(earthLight,earthLight.target);
 const skyM=new T.Mesh(new T.SphereGeometry(300,16,12),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,precision:HIGHP,uniforms:{uT:U.uT,uSun:{value:SUN}},
 vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}',
 fragmentShader:'varying vec3 vD;uniform vec3 uSun;uniform float uT;'+NZ+SKY2+'void main(){gl_FragColor=vec4(sky(normalize(vD),uSun,uT),1.);}'}));
-skyM.material.uniforms.uNight={value:0};skyM.material.uniforms.uScope={value:0};skyM.material.uniforms.uMoon=U.uMoon;skyM.material.fragmentShader=skyM.material.fragmentShader.replace('uniform vec3 uSun;uniform float uT;','uniform vec3 uSun;uniform float uT;uniform float uNight;uniform float uScope;uniform float uMoon;').replace('gl_FragColor=vec4(sky(normalize(vD),uSun,uT),1.);','vec3 _d0=normalize(vD);vec3 _skDay=sky(_d0,uSun,uT);float _h0=clamp(_d0.y,0.,1.);vec3 _skN=mix(vec3(.045,.095,.150),vec3(.006,.012,.032),smoothstep(0.,.55,_h0));vec3 _sk=mix(_skDay,_skN,uNight);if(uNight>.01){float _cT=dot(_d0,uSun);float _cTp=max(_cT,0.);float _disc=smoothstep(.9994,.99985,_cT)*(1.-uMoon);vec3 _glowCol=vec3(.62,.72,.92)*(pow(_cTp,2500.)*.55+pow(_cTp,180.)*.22+pow(_cTp,14.)*.06)*uNight*(1.-uMoon);_sk+=_glowCol;if(_disc>.001){vec3 _t1=normalize(cross(uSun,vec3(0.,1.,0.)));vec3 _t2=cross(uSun,_t1);vec2 _uv=vec2(dot(_d0,_t1),dot(_d0,_t2))*200.;float _c1=fb(_uv);float _c2=fb(_uv*2.3+13.);float _c3=vn(_uv*4.7+41.);float _crater=_c1*.55+_c2*.3+_c3*.15;float _mRaw=fb(_uv*.4+7.);float _maria=smoothstep(.35,.55,_mRaw);float _lit=.85+.15*_c3;if(uScope>.001){float _c4=fb(_uv*1.9+71.);float _c5=fb(_uv*3.7+131.);float _c6=vn(_uv*7.9+217.);float _fine=_c4*.5+_c5*.35+_c6*.15;float _rim=smoothstep(.55,.78,_fine);float _pit=smoothstep(.42,.22,_fine);_crater+=uScope*(_rim*.42-_pit*.36)*(.6+_crater*.9);float _limb=clamp(sqrt(max(0.,1.-_cT)/.0006),0.,1.);_lit*=1.-.22*_limb*_limb;float _mn=vn(_uv*5.3+53.)*.04-.02;_maria=smoothstep(.35+_mn,.55+_mn,_mRaw);}vec3 _moonCol=vec3(.92,.94,.99)*_lit*(.62+.68*_crater)*(1.-.32*_maria);_sk=mix(_sk,_moonCol,_disc*uNight);}}gl_FragColor=vec4(_sk,1.);');skyM.material.needsUpdate=true;skyM.frustumCulled=false;skyM.renderOrder=1;scene.add(skyM);
+skyM.material.uniforms.uNight={value:0};skyM.material.uniforms.uScope={value:0};skyM.material.uniforms.uMoon=U.uMoon;skyM.material.fragmentShader=skyM.material.fragmentShader.replace('uniform vec3 uSun;uniform float uT;','uniform vec3 uSun;uniform float uT;uniform float uNight;uniform float uScope;uniform float uMoon;').replace('gl_FragColor=vec4(sky(normalize(vD),uSun,uT),1.);','vec3 _d0=normalize(vD);vec3 _skDay=sky(_d0,uSun,uT);float _h0=clamp(_d0.y,0.,1.);vec3 _skN=mix(vec3(.045,.095,.150),vec3(.006,.012,.032),smoothstep(0.,.55,_h0));vec3 _sk=mix(_skDay,_skN,uNight);if(uMoon>.5){_sk=vec3(0.);float _sCT=dot(_d0,uSun);float _sD=smoothstep(.999957,.999977,_sCT);_sk+=vec3(1.,.97,.92)*_sD;vec3 _uE=normalize(vec3(-.1,.72,-.68));float _eCT=dot(_d0,_uE);float _eD=smoothstep(.9990,.9996,_eCT);if(_eD>.001){vec3 _eT1=normalize(cross(_uE,vec3(0.,1.,0.)));vec3 _eT2=cross(_uE,_eT1);vec2 _eUV=vec2(dot(_d0,_eT1),dot(_d0,_eT2))*200.;float _e1=fb(_eUV*.5);float _e2=fb(_eUV*1.2+31.);float _eL=smoothstep(.42,.62,_e1+_e2*.35);vec3 _eC=mix(vec3(.1,.28,.55),vec3(.25,.5,.22),_eL);float _eCl=fb(_eUV*1.6+7.);_eC=mix(_eC,vec3(.95,.97,1.),smoothstep(.52,.75,_eCl)*.7);vec2 _eS=vec2(dot(uSun,_eT1),dot(uSun,_eT2));float _eLit=smoothstep(-1.,1.,dot(_eUV,_eS));_eC*=mix(.08,1.,_eLit);_sk=mix(_sk,_eC,_eD);}}if(uNight>.01){float _cT=dot(_d0,uSun);float _cTp=max(_cT,0.);float _disc=smoothstep(.9994,.99985,_cT)*(1.-uMoon);vec3 _glowCol=vec3(.62,.72,.92)*(pow(_cTp,2500.)*.55+pow(_cTp,180.)*.22+pow(_cTp,14.)*.06)*uNight*(1.-uMoon);_sk+=_glowCol;if(_disc>.001){vec3 _t1=normalize(cross(uSun,vec3(0.,1.,0.)));vec3 _t2=cross(uSun,_t1);vec2 _uv=vec2(dot(_d0,_t1),dot(_d0,_t2))*200.;float _c1=fb(_uv);float _c2=fb(_uv*2.3+13.);float _c3=vn(_uv*4.7+41.);float _crater=_c1*.55+_c2*.3+_c3*.15;float _mRaw=fb(_uv*.4+7.);float _maria=smoothstep(.35,.55,_mRaw);float _lit=.85+.15*_c3;if(uScope>.001){float _c4=fb(_uv*1.9+71.);float _c5=fb(_uv*3.7+131.);float _c6=vn(_uv*7.9+217.);float _fine=_c4*.5+_c5*.35+_c6*.15;float _rim=smoothstep(.55,.78,_fine);float _pit=smoothstep(.42,.22,_fine);_crater+=uScope*(_rim*.42-_pit*.36)*(.6+_crater*.9);float _limb=clamp(sqrt(max(0.,1.-_cT)/.0006),0.,1.);_lit*=1.-.22*_limb*_limb;float _mn=vn(_uv*5.3+53.)*.04-.02;_maria=smoothstep(.35+_mn,.55+_mn,_mRaw);}vec3 _moonCol=vec3(.92,.94,.99)*_lit*(.62+.68*_crater)*(1.-.32*_maria);_sk=mix(_sk,_moonCol,_disc*uNight);}}gl_FragColor=vec4(_sk,1.);');skyM.material.needsUpdate=true;skyM.frustumCulled=false;skyM.renderOrder=1;scene.add(skyM);
 
 const WR=[...Array(10)].map(()=>new THREE.Vector4(0,0,-99,0));let wri=0,wkT=0,wasW=false,trauma=0;function ripple(x,z,s){WR[wri++%10].set(x,z,U.uT.value,s)}function shake(a){trauma=Math.min(1,trauma+a)}
 const RT=new T.WebGLRenderTarget(256,144,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,format:T.RGBFormat}),rcam=new T.PerspectiveCamera(),rTM=new T.Matrix4(),rPl=new T.Plane(new V3(0,1,0),0),_rd=new V3(),_ru=new V3();let rtOK=false;
@@ -1285,7 +1286,7 @@ function openPortal(who,d,x,z,a,mine){if(PC||!(d>=0&&d<DD.length))return;if(!DG[
  if(mine){cutT=6.8;tpSave=tp;tp=true;emote=0;syncBar();byaw=ya;$('bars').classList.add('on');if(held)toss(0)}sfx('boing')}
 function portalSpotOk(x,z){let lo=1e9,hi=-1e9;for(let i=0;i<9;i++){const u=i?Math.cos(i*.785)*1.6:0,v=i?Math.sin(i*.785)*1.6:0,h=H(x+u,z+v);if(h<-.3||inPit(x+u,z+v))return false;lo=Math.min(lo,h);hi=Math.max(hi,h)}
 if(hi-lo>1.1)return false;for(const c of colliders){if(hi<c.y-.6||lo>c.y+(c.h||4))continue;const r=c.r+1.7;if((x-c.x)**2+(z-c.z)**2<r*r)return false}return true}
-function reqPortal(d){if(!inGame||PC||DIMON||myKo>0||inBoat||cutT>0){hud(DIMON?'Return through the gate first':'Not now');return}
+function reqPortal(d){if(IN_MOON){hud('Not on the moon');return}if(!inGame||PC||DIMON||myKo>0||inBoat||cutT>0){hud(DIMON?'Return through the gate first':'Not now');return}
  const a=Math.atan2(Math.sin(ya),Math.cos(ya));if(P.y>H(P.x,P.z)+1.2){hud('Land first');return}
  let x=0,z=0,ok=0;for(const dist of[2.8,3.8,4.8]){for(const off of[0,.55,-.55]){const aa=ya+off,cx=P.x-Math.sin(aa)*dist,cz=P.z-Math.cos(aa)*dist;if(portalSpotOk(cx,cz)){x=cx;z=cz;ok=1;break}}if(ok)break}
  if(!ok){hud('No flat dry space here');return}
@@ -1348,7 +1349,7 @@ function moonFadeEl(){
   return f;
 }
 function enterMoonVortex(){
-  if(IN_MOON||DIMON||cutT>0||myKo>0||inBoat)return;
+  if(IN_MOON||DIMON||cutT>0||myKo>0||inBoat||!NIGHT)return;
   MOON_TELEPORT_COOLDOWN=5.0;
   if(typeof held!=='undefined'&&held){held.u.held=false;held=null;const gb=document.getElementById('gb');if(gb)gb.textContent='Grab'}
   const f=moonFadeEl();
@@ -1358,7 +1359,7 @@ function enterMoonVortex(){
   setTimeout(()=>{
     EARTH_STATE={seed:SEED,x:P.x,z:P.z,ya:ya,pt:pt};
     IN_MOON=1;
-    setSeed(MOON_SEED);U.uMoon.value=1;
+    setSeed(MOON_SEED);U.uMoon.value=1;applyDayNight();
     let moonX=0,moonZ=0,found=false;
     for(let tries=0;tries<30&&!found;tries++){
       const ang=Math.random()*6.283;
@@ -1403,7 +1404,7 @@ function moonPortalTick(dt){
   if(fr%10===0) moonGatePrompt();
 }
 function moonGatePrompt(){
-  if(IN_MOON || DIMON || MOON_TELEPORT_COOLDOWN>0){
+  if(IN_MOON || DIMON || MOON_TELEPORT_COOLDOWN>0 || !NIGHT){
     if(MOON_PORTAL_BTN)MOON_PORTAL_BTN.style.display='none';
     return;
   }
@@ -1478,7 +1479,7 @@ function portalTick(dt){const t=U.uT.value;if(cutT>0&&!(PC&&PC.mine))cutT=Math.m
  else if(PORT&&!PC&&PORT.rv>=.999&&cutT<=0){const dx=P.x-PORT.x,dz=P.z-PORT.z,s=dx*Math.sin(PORT.a)+dz*Math.cos(PORT.a),u=dx*Math.cos(PORT.a)-dz*Math.sin(PORT.a),hy=P.y-PORT.y;
   if(PORT.ps>0&&s<=0&&s>-1.2&&Math.abs(u)<1.8&&hy>-1&&hy<3.6)enterDim();else PORT.ps=s}
  if(inBoat||myKo>0||DIMON||cutT>0)bpUpdate(-1);dimBtnSync();miniMap()}
-function toggleDimPick(){if(DIMON){hud('Return through the gate first');return}const e=$('dimp');e.style.display=e.style.display==='flex'?'none':'flex'}
+function toggleDimPick(){if(IN_MOON){hud('Not on the moon');return}if(DIMON){hud('Return through the gate first');return}const e=$('dimp');e.style.display=e.style.display==='flex'?'none':'flex'}
 $('dimg').innerHTML=DD.map((d,i)=>'<button class="pb" data-i="'+i+'">'+(i?'🍄':'🪨')+' '+d.n+'</button>').join('');
 $('dimg').onclick=e=>{const b=e.target.closest('button');if(b)reqPortal(+b.dataset.i)};$('dimx').onclick=()=>$('dimp').style.display='none';$('dimc').onclick=()=>{if(!PORT)hud('No portal is open');else closePortal(true)};
 for(const id of['inv','dimp'])$(id).addEventListener('pointerdown',e=>e.stopPropagation());
