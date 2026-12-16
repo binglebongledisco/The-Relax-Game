@@ -522,24 +522,47 @@ function patch(m,key,vcode){m.customProgramCacheKey=()=>key;m.onBeforeCompile=s=
 s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uMoon;'+(vcode.pre||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+vcode.v);
 if(vcode.f)s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uMoon;'+vcode.pre+NZ).replace('#include <color_fragment>',vcode.f).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(-gb.x*nr*1.2,0.,-gb.y*nr*1.2,0.)).xyz);')};return m}
 const terrM=patch(new T.MeshLambertMaterial({precision:HIGHP}),'terr',{pre:'varying vec3 vW;varying float vS;',v:'vW=(modelMatrix*vec4(transformed,1.)).xyz;vW.y*=sign(modelMatrix[1][1]);vS=1.-objectNormal.y;',
-f:`float n1=fb(vW.xz*.15),n2=vn(vW.xz*2.2),n3=vn(vW.xz*11.);
-vec3 gr=mix(vec3(.1,.42,.04),vec3(.38,.72,.1),n1*.5+n2*.3+n3*.2);
-vec3 dr=mix(vec3(.34,.24,.14),vec3(.5,.39,.26),n3);
-vec3 rk=mix(vec3(.36,.35,.33),vec3(.6,.57,.52),n2*.6+n3*.4);
-vec3 sd=mix(vec3(.7,.62,.42),vec3(.84,.77,.58),n3);
-vec3 c=mix(gr,dr,smoothstep(.55,.75,n1+n2*.3));
-float strata=.86+.14*sin(vW.y*6.+n1*5.)*sin(vW.y*1.7+n2*2.);c=mix(c,rk*strata,smoothstep(.22,.42,vS+(n2-.5)*.1));c=mix(c,rk*1.15,smoothstep(14.,22.,vW.y));
-c=mix(sd,c,smoothstep(.2,1.4,vW.y+n2*.5));c*=mix(vec3(1.),vec3(.55,.65,.62),smoothstep(0.,-3.,vW.y));
-vec2 fc=floor(vW.xz*1.6);vec2 ff=fract(vW.xz*1.6)-.5+(vec2(hs(fc+3.),hs(fc+7.))-.5)*.4;
-float fl=step(.88,hs(fc))*smoothstep(.2,.1,length(ff))*smoothstep(1.2,2.,vW.y)*(1.-smoothstep(.2,.35,vS))*(1.-smoothstep(25.,45.,length(vW.xz-cameraPosition.xz)));
-c=mix(c,.5+.5*cos(6.283*(hs(fc+1.)+vec3(0.,.33,.67))),fl);
-vec2 q6=vW.xz*7.;vec2 gb=vec2(vn(q6+vec2(.15,0.))-vn(q6-vec2(.15,0.)),vn(q6+vec2(0.,.15)+31.)-vn(q6-vec2(0.,.15)+31.));float nr=mix(.9,2.4,smoothstep(.22,.45,vS))*(1.-smoothstep(30.,70.,length(vW.xz-cameraPosition.xz)));
-float gl=1.-smoothstep(.2,.35,vS);c*=.9+.2*vn(vW.xz*24.);c*=1.+.12*sin(vW.x*40.+vn(vW.xz*6.)*8.)*sin(vW.z*35.)*gl*smoothstep(0.,1.5,vW.y);
-c=mix(c,c*vec3(.62,.58,.52),smoothstep(.55,0.,vW.y)*smoothstep(-.6,0.,vW.y)*.7);
-float crk=smoothstep(.04,0.,abs(vn(vW.xz*3.+vW.y*1.7)-.5))*smoothstep(.25,.45,vS);c*=1.-crk*.35;
-c=mix(c,c*vec3(.72,.95,.55),smoothstep(.5,.75,vn(vW.xz*.9+3.)*.6+fb(vW.xz*.35)*.4)*(1.-smoothstep(.2,.4,vS))*smoothstep(1.,3.,vW.y)*.4);
-float ca=vW.y>0.?0.:smoothstep(.55,.9,vn(vW.xz*1.8+vec2(uT*.4,-uT*.3))*.5+vn(vW.xz*2.7-vec2(uT*.3,uT*.5))*.5);c+=vec3(.5,.8,.9)*ca*.25*smoothstep(0.,-.5,vW.y)*smoothstep(-8.,-2.,vW.y);
-c=mix(c,vec3(.93,.96,1.),smoothstep(24.,30.,vW.y+n2*3.)*(1.-smoothstep(.22,.5,vS)));c*=mix(.78,1.,smoothstep(-.4,1.1,vW.y));if(uMoon>.5){vec2 uvv=vW.xz*.02;float mc1=fb(uvv);float mc2=fb(uvv*2.3+13.);float mc3=vn(uvv*4.7+41.);float mcr=mc1*.55+mc2*.3+mc3*.15;float mmar=smoothstep(.35,.55,fb(uvv*.4+7.));vec2 uvv2=uvv*1.5+500.;float fc1=fb(uvv2);float fc2=fb(uvv2*2.3+13.);float fc3=vn(uvv2*4.7+41.);float fcr=fc1*.55+fc2*.3+fc3*.15;float fmar=smoothstep(.4,.6,fb(uvv2*.4+7.));float r2=dot(vW.xz,vW.xz);float farT=smoothstep(300.*300.,600.*600.,r2);float cr=mix(mcr,fcr,farT);float mr=mix(mmar,fmar,farT);vec3 reg=mix(vec3(.32,.32,.34),vec3(.62,.62,.66),cr);reg=mix(reg,vec3(.2,.21,.24),mr*.75);reg*=0.9+0.2*vn(vW.xz*24.);c=reg;}diffuseColor.rgb=c;`});
+f:`vec2 q6=vW.xz*7.;vec2 gb=vec2(vn(q6+vec2(.15,0.))-vn(q6-vec2(.15,0.)),vn(q6+vec2(0.,.15)+31.)-vn(q6-vec2(0.,.15)+31.));float nr=mix(.9,2.4,smoothstep(.22,.45,vS))*(1.-smoothstep(30.,70.,length(vW.xz-cameraPosition.xz)));
+vec3 c;
+if(uMoon>.5){
+  vec2 uvv=vW.xz*.02;
+  float mc1=fb(uvv);float mc2=fb(uvv*2.3+13.);float mc3=vn(uvv*4.7+41.);
+  float mcr=mc1*.55+mc2*.3+mc3*.15;
+  float mmar=smoothstep(.35,.55,fb(uvv*.4+7.));
+  float r2=dot(vW.xz,vW.xz);
+  float farT=smoothstep(300.*300.,600.*600.,r2);
+  float cr=mcr;float mr=mmar;
+  if(farT>.001){
+    vec2 uvv2=uvv*1.5+500.;
+    float fc1=fb(uvv2);float fc2=fb(uvv2*2.3+13.);float fc3=vn(uvv2*4.7+41.);
+    float fcr=fc1*.55+fc2*.3+fc3*.15;
+    float fmar=smoothstep(.4,.6,fb(uvv2*.4+7.));
+    cr=mix(mcr,fcr,farT);mr=mix(mmar,fmar,farT);
+  }
+  vec3 reg=mix(vec3(.32,.32,.34),vec3(.62,.62,.66),cr);
+  reg=mix(reg,vec3(.2,.21,.24),mr*.75);
+  reg*=0.9+0.2*vn(vW.xz*24.);
+  c=reg;
+}else{
+  float n1=fb(vW.xz*.15),n2=vn(vW.xz*2.2),n3=vn(vW.xz*11.);
+  vec3 gr=mix(vec3(.1,.42,.04),vec3(.38,.72,.1),n1*.5+n2*.3+n3*.2);
+  vec3 dr=mix(vec3(.34,.24,.14),vec3(.5,.39,.26),n3);
+  vec3 rk=mix(vec3(.36,.35,.33),vec3(.6,.57,.52),n2*.6+n3*.4);
+  vec3 sd=mix(vec3(.7,.62,.42),vec3(.84,.77,.58),n3);
+  c=mix(gr,dr,smoothstep(.55,.75,n1+n2*.3));
+  float strata=.86+.14*sin(vW.y*6.+n1*5.)*sin(vW.y*1.7+n2*2.);c=mix(c,rk*strata,smoothstep(.22,.42,vS+(n2-.5)*.1));c=mix(c,rk*1.15,smoothstep(14.,22.,vW.y));
+  c=mix(sd,c,smoothstep(.2,1.4,vW.y+n2*.5));c*=mix(vec3(1.),vec3(.55,.65,.62),smoothstep(0.,-3.,vW.y));
+  vec2 fc=floor(vW.xz*1.6);vec2 ff=fract(vW.xz*1.6)-.5+(vec2(hs(fc+3.),hs(fc+7.))-.5)*.4;
+  float fl=step(.88,hs(fc))*smoothstep(.2,.1,length(ff))*smoothstep(1.2,2.,vW.y)*(1.-smoothstep(.2,.35,vS))*(1.-smoothstep(25.,45.,length(vW.xz-cameraPosition.xz)));
+  c=mix(c,.5+.5*cos(6.283*(hs(fc+1.)+vec3(0.,.33,.67))),fl);
+  float gl=1.-smoothstep(.2,.35,vS);c*=.9+.2*vn(vW.xz*24.);c*=1.+.12*sin(vW.x*40.+vn(vW.xz*6.)*8.)*sin(vW.z*35.)*gl*smoothstep(0.,1.5,vW.y);
+  c=mix(c,c*vec3(.62,.58,.52),smoothstep(.55,0.,vW.y)*smoothstep(-.6,0.,vW.y)*.7);
+  float crk=smoothstep(.04,0.,abs(vn(vW.xz*3.+vW.y*1.7)-.5))*smoothstep(.25,.45,vS);c*=1.-crk*.35;
+  c=mix(c,c*vec3(.72,.95,.55),smoothstep(.5,.75,vn(vW.xz*.9+3.)*.6+fb(vW.xz*.35)*.4)*(1.-smoothstep(.2,.4,vS))*smoothstep(1.,3.,vW.y)*.4);
+  float ca=vW.y>0.?0.:smoothstep(.55,.9,vn(vW.xz*1.8+vec2(uT*.4,-uT*.3))*.5+vn(vW.xz*2.7-vec2(uT*.3,uT*.5))*.5);c+=vec3(.5,.8,.9)*ca*.25*smoothstep(0.,-.5,vW.y)*smoothstep(-8.,-2.,vW.y);
+  c=mix(c,vec3(.93,.96,1.),smoothstep(24.,30.,vW.y+n2*3.)*(1.-smoothstep(.22,.5,vS)));c*=mix(.78,1.,smoothstep(-.4,1.1,vW.y));
+}
+diffuseColor.rgb=c;`});
 const treeM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:0,precision:HIGHP}),'tree2',{v:`
 mat3 im=mat3(instanceMatrix);float isc=max(length(im[0]),.001);vec3 wp=instanceMatrix[3].xyz;
 float tp=wp.x*.21+wp.z*.17;
