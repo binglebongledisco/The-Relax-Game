@@ -691,11 +691,11 @@ function fill(c,cx,cz){
   for(let j=0;j<=NN;j++)for(let i=0;i<=NN;i++){const q=(j+1)*W+i+1,nx=hg[q-1]-hg[q+1],nz=hg[q-W]-hg[q+W],l=Math.hypot(nx,2*st,nz);pa[k]=i*st-CS/2;pa[k+1]=hg[q];pa[k+2]=j*st-CS/2;na[k]=nx/l;na[k+1]=2*st/l;na[k+2]=nz/l;k+=3}
   c.g.attributes.position.needsUpdate=c.g.attributes.normal.needsUpdate=true;c.g.computeBoundingSphere();c.m.position.set(ox,0,oz);
   let s=((cx*73856093)^(cz*19349663))>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
-  let n=0;for(let t=0;t<14&&n<MT;t++){const x=ox+(rnd()-.5)*CS,z=oz+(rnd()-.5)*CS,h=H(x,z),sc=.8+rnd()*.8,ry=rnd()*6.3;if(h<1.3||h>20||slope(x,z,h)>.6||inPit(x,z))continue;
+  let n=0;for(let t=0;t<(IN_MOON?0:14)&&n<MT;t++){const x=ox+(rnd()-.5)*CS,z=oz+(rnd()-.5)*CS,h=H(x,z),sc=.8+rnd()*.8,ry=rnd()*6.3;if(h<1.3||h>20||slope(x,z,h)>.6||inPit(x,z))continue;
     dm.position.set(x,h-.15,z);dm.rotation.set((rnd()-.5)*.08,ry,(rnd()-.5)*.08);dm.scale.setScalar(sc);dm.updateMatrix();c.tr.setMatrixAt(n,dm.matrix);c.tr.setColorAt(n++,TC[rnd()*7|0]);
     addCollider(x,z,0.45*sc,h,ck,4.6*sc)}
   c.tr.count=n;c.tr.instanceMatrix.needsUpdate=true;if(c.tr.instanceColor)c.tr.instanceColor.needsUpdate=true;n=0;
-  for(let t=0;t<(PERF?70:MG);t++){const x=ox+(rnd()-.5)*CS,z=oz+(rnd()-.5)*CS,h=H(x,z),sc=.8+rnd()*.9,ry=rnd()*6.3;if(h<.45||h>18||slope(x,z,h)>.5)continue;
+  for(let t=0;t<(IN_MOON?0:(PERF?70:MG));t++){const x=ox+(rnd()-.5)*CS,z=oz+(rnd()-.5)*CS,h=H(x,z),sc=.8+rnd()*.9,ry=rnd()*6.3;if(h<.45||h>18||slope(x,z,h)>.5)continue;
     dm.position.set(x,h-.03,z);dm.rotation.set(0,ry,0);dm.scale.setScalar(sc);dm.updateMatrix();c.gr.setMatrixAt(n,dm.matrix);c.gr.setColorAt(n++,GC[rnd()*3|0])}
   c.gr.count=n;c.gr.instanceMatrix.needsUpdate=true;if(c.gr.instanceColor)c.gr.instanceColor.needsUpdate=true;trySpawnLighthouse(ox,oz);trySpawnPad(ox,oz)}
 let pcx0=1e9,pcz0=1e9,dirty=true,lastPerf=null;
