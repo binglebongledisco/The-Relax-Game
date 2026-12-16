@@ -389,7 +389,9 @@ function islandDeltaAt(base,x,z){if(base>=LH_H_TOP)return 0;let best=0;
     const ddx=x-s.x,ddz=z-s.z,d2=ddx*ddx+ddz*ddz;if(d2>=LH_R_SEA*LH_R_SEA)continue;
     const delta=islandTopAt(Math.sqrt(d2))-base;if(delta>best)best=delta}
   return best}
-const H=(x,z)=>{if(DIMON)return DIMY;const h=BH(x,z),c=cave(x,z);const base=(!c||c.t)?h:h+(Math.min(h,c.f)-h)*(1-ss(3,9,Math.hypot(x-c.x,z-c.z)));return base+islandDeltaAt(base,x,z)};
+function fbS(x,y){let s=0,a=.5;for(let k=0;k<3;k++){s+=a*vn(x,y);x=x*2.03+7;y=y*2.03+7;a*=.5}return s}
+function moonHeight(x,z){const u=x*.02,v=z*.02;const c1=fbS(u,v),c2=fbS(u*2.3+13,v*2.3+13),c3=vn(u*4.7+41,v*4.7+41);const cr=c1*.55+c2*.3+c3*.15;const mr=ss(.35,.55,fbS(u*.4+7,v*.4+7));const uf=u*1.5+500,vf=v*1.5+500;const fc1=fbS(uf,vf),fc2=fbS(uf*2.3+13,vf*2.3+13),fc3=vn(uf*4.7+41,vf*4.7+41);const fcr=fc1*.55+fc2*.3+fc3*.15;const fmr=ss(.4,.6,fbS(uf*.4+7,vf*.4+7));const r2=x*x+z*z;const farT=ss(300*300,600*600,r2);const crF=cr*(1-farT)+fcr*farT;const mrF=mr*(1-farT)+fmr*farT;let h=(crF-.5)*15-mrF*10+12;h+=(vn(x*.15,z*.15)-.5)*1.5;return h}
+const H=(x,z)=>{if(IN_MOON)return moonHeight(x,z);if(DIMON)return DIMY;const h=BH(x,z),c=cave(x,z);const base=(!c||c.t)?h:h+(Math.min(h,c.f)-h)*(1-ss(3,9,Math.hypot(x-c.x,z-c.z)));return base+islandDeltaAt(base,x,z)};
 const NZ=`float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int k=0;k<3;k++){s+=a*vn(p);p=p*2.03+7.;a*=.5;}return s;}`;
@@ -536,7 +538,7 @@ c=mix(c,c*vec3(.62,.58,.52),smoothstep(.55,0.,vW.y)*smoothstep(-.6,0.,vW.y)*.7);
 float crk=smoothstep(.04,0.,abs(vn(vW.xz*3.+vW.y*1.7)-.5))*smoothstep(.25,.45,vS);c*=1.-crk*.35;
 c=mix(c,c*vec3(.72,.95,.55),smoothstep(.5,.75,vn(vW.xz*.9+3.)*.6+fb(vW.xz*.35)*.4)*(1.-smoothstep(.2,.4,vS))*smoothstep(1.,3.,vW.y)*.4);
 float ca=vW.y>0.?0.:smoothstep(.55,.9,vn(vW.xz*1.8+vec2(uT*.4,-uT*.3))*.5+vn(vW.xz*2.7-vec2(uT*.3,uT*.5))*.5);c+=vec3(.5,.8,.9)*ca*.25*smoothstep(0.,-.5,vW.y)*smoothstep(-8.,-2.,vW.y);
-c=mix(c,vec3(.93,.96,1.),smoothstep(24.,30.,vW.y+n2*3.)*(1.-smoothstep(.22,.5,vS)));c*=mix(.78,1.,smoothstep(-.4,1.1,vW.y));diffuseColor.rgb=c;`});
+c=mix(c,vec3(.93,.96,1.),smoothstep(24.,30.,vW.y+n2*3.)*(1.-smoothstep(.22,.5,vS)));c*=mix(.78,1.,smoothstep(-.4,1.1,vW.y));if(uMoon>.5){vec2 uvv=vW.xz*.02;float mc1=fb(uvv);float mc2=fb(uvv*2.3+13.);float mc3=vn(uvv*4.7+41.);float mcr=mc1*.55+mc2*.3+mc3*.15;float mmar=smoothstep(.35,.55,fb(uvv*.4+7.));vec2 uvv2=uvv*1.5+500.;float fc1=fb(uvv2);float fc2=fb(uvv2*2.3+13.);float fc3=vn(uvv2*4.7+41.);float fcr=fc1*.55+fc2*.3+fc3*.15;float fmar=smoothstep(.4,.6,fb(uvv2*.4+7.));float r2=dot(vW.xz,vW.xz);float farT=smoothstep(300.*300.,600.*600.,r2);float cr=mix(mcr,fcr,farT);float mr=mix(mmar,fmar,farT);vec3 reg=mix(vec3(.32,.32,.34),vec3(.62,.62,.66),cr);reg=mix(reg,vec3(.2,.21,.24),mr*.75);reg*=0.9+0.2*vn(vW.xz*24.);c=reg;}diffuseColor.rgb=c;`});
 const treeM=patch(new T.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:0,precision:HIGHP}),'tree2',{v:`
 mat3 im=mat3(instanceMatrix);float isc=max(length(im[0]),.001);vec3 wp=instanceMatrix[3].xyz;
 float tp=wp.x*.21+wp.z*.17;
@@ -667,7 +669,7 @@ let chunkIdCounter=0;
 function mk(){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(VN*3),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array(VN*3),3));g.setIndex(idx);
 const m=new T.Mesh(g,terrM);m.receiveShadow=true;const tr=new T.InstancedMesh(treeG,treeM,MT),gr=new T.InstancedMesh(grassG,grassM,MG);tr.frustumCulled=gr.frustumCulled=false;tr.setColorAt(0,TC[0]);gr.setColorAt(0,GC[0]);
 scene.add(m,tr,gr);const c={g,m,tr,gr,cx:1e9,cz:1e9,id:++chunkIdCounter,colKey:'chunk_'+chunkIdCounter};pool.push(c);return c}
-function trySpawnLighthouse(ox,oz){const gx=Math.floor(ox/LH_CELL),gz=Math.floor(oz/LH_CELL);const site=lhSite(gx,gz);if(!site)return;
+function trySpawnLighthouse(ox,oz){if(IN_MOON)return;const gx=Math.floor(ox/LH_CELL),gz=Math.floor(oz/LH_CELL);const site=lhSite(gx,gz);if(!site)return;
   const gk=gx+','+gz;for(const L of lhPool)if(L.userData.gk===gk)return;
   const cx=site.x,cz=site.z;const g=new T.Group();g.position.set(cx,0,cz);
   const lm=new T.Mesh(lighthouseG,lighthouseM);lm.castShadow=true;g.add(lm);
@@ -904,7 +906,7 @@ function ask(c){const q=QS[c.t][Math.random()*3|0],n=poiName(c);sfx('disc');addM
 let bt=0;
 function showBanner(c){const e=$('bn');e.innerHTML='<small>discovered</small>'+poiName(c);e.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>e.classList.remove('on'),3800)}
 function discover(c){disc.add(c.id);showBanner(c);ask(c);if(rm)rm.emit('disc',{id:c.id})}
-function poiTick(dt,t){if(fr%12===0){const ix=Math.floor(P.x/CL),iz=Math.floor(P.z/CL);let n=0;
+function poiTick(dt,t){if(IN_MOON)return;if(fr%12===0){const ix=Math.floor(P.x/CL),iz=Math.floor(P.z/CL);let n=0;
 for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const c=cave((ix+a+.5)*CL,(iz+b+.5)*CL);if(c&&n<2&&!PM.has(c.id)){buildPOI(c);n++}}
 for(const[k,g]of PM){if(Math.abs(g.c.x-P.x)>CL*5||Math.abs(g.c.z-P.z)>CL*5)dropPOI(k);else if(!disc.has(k)&&Math.hypot(g.c.x-P.x,g.c.z-P.z)<(g.c.t?11:7))discover(g.c)}}
 for(const g of PM.values())if(g.gm){g.gm.rotation.y+=dt*g.spin;if(g.c.t===3)g.gm.position.y=Math.sin(t*.9)*.3}for(const L of lhPool){const b=L.userData.beam;if(b){b.rotation.y=t*0.9}}}
@@ -1356,14 +1358,14 @@ function enterMoonVortex(){
   setTimeout(()=>{
     EARTH_STATE={seed:SEED,x:P.x,z:P.z,ya:ya,pt:pt};
     IN_MOON=1;
-    setSeed(MOON_SEED);
+    setSeed(MOON_SEED);U.uMoon.value=1;
     let moonX=0,moonZ=0,found=false;
     for(let tries=0;tries<30&&!found;tries++){
       const ang=Math.random()*6.283;
       const rad=Math.random()*80;
       const x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
       const h=H(x,z);
-      if(h>1&&slope(x,z,h)<0.4){moonX=x;moonZ=z;found=true}
+      if(h>0.5&&slope(x,z,h)<0.8){moonX=x;moonZ=z;found=true}
     }
     P.x=moonX;P.z=moonZ;
     regen(MOON_SEED,true);
@@ -1921,7 +1923,7 @@ function exitScope(){
   for(const id in _scopeSavedDisplay){const e=document.getElementById(id);if(e)e.style.display=_scopeSavedDisplay[id]}
   _scopeSavedDisplay={};
 }
-function trySpawnPad(ox,oz){if(!padReady)return;const gx=Math.floor(ox/PAD_CELL),gz=Math.floor(oz/PAD_CELL);const site=padSite(gx,gz);if(!site)return;
+function trySpawnPad(ox,oz){if(!padReady||IN_MOON)return;const gx=Math.floor(ox/PAD_CELL),gz=Math.floor(oz/PAD_CELL);const site=padSite(gx,gz);if(!site)return;
   const gk=gx+','+gz;for(const p of padPool)if(p.userData.gk===gk)return;
   const g=new T.Group();g.position.set(site.x,site.y+.18,site.z);
   {const e=.7;const nx=H(site.x-e,site.z)-H(site.x+e,site.z);const nz=H(site.x,site.z-e)-H(site.x,site.z+e);
