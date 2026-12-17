@@ -1389,7 +1389,7 @@ function bpUpdate(n){if(n===bnear)return;bnear=n;const b=$('bprompt');b.style.di
 // MOON PORTAL SYSTEM (Stage 1: button + growing gray vortex)
 // Completely separate from the PC/PORT/DIMON dimension system.
 // ============================================================
-let MOON_TELEPORT_COOLDOWN=0,EARTH_STATE=null,MOON_FADE=null;const MOON_SEED='moon_fixed_seed_v1';
+let MOON_TELEPORT_COOLDOWN=0,EARTH_STATE=null,MOON_FADE=null;const MOON_SEED='moon_fixed_seed_v1';let MOON_VISIT_SEED='mv0',MOON_VISIT_HASH=0;
 const MOON_PORTALS=[];
 let MOON_PORTAL_BTN=null;
 let EARTHGATE=null,EARTHGATE_BTN=null;const EG_ACT=new Set();
@@ -1432,6 +1432,9 @@ function enterMoonVortex(){
   setTimeout(()=>{
     EARTH_STATE={seed:SEED,x:P.x,z:P.z,ya:ya,pt:pt};
     IN_MOON=1;
+    let adoptSeed=null;
+    if(rm&&rm.state==='online'){for(const id in rem){const r=rem[id];if(r.inMoon===1&&r.mseed){adoptSeed=r.mseed;break}}}
+    setMoonVisitSeed(adoptSeed||('mv_'+Math.random().toString(36).slice(2,10)));
     setSeed(MOON_SEED);U.uMoon.value=1;applyDayNight();
     let moonX=0,moonZ=0,found=false;
     for(let tries=0;tries<30&&!found;tries++){
@@ -1443,7 +1446,7 @@ function enterMoonVortex(){
     }
     P.x=moonX;P.z=moonZ;
     regen(MOON_SEED,true);
-    spawnEarthgate();
+    setTimeout(()=>{if(!IN_MOON||!rm||rm.state!=='online')return;const all=[{id:rm.id||'',seed:MOON_VISIT_SEED}];for(const id in rem){const r=rem[id];if(r.inMoon===1&&r.mseed)all.push({id,seed:r.mseed})}if(all.length<=1)return;all.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);if(all[0].seed!==MOON_VISIT_SEED){setMoonVisitSeed(all[0].seed);for(const k of [...PM.keys()])dropPOI(k)}},500);
     setTimeout(()=>{
       f.style.opacity='0';
       setTimeout(()=>{
@@ -1546,9 +1549,9 @@ function moonCave(x,z){
   let c=MCV.get(k);
   if(c===undefined){
     c=null;
-    if(hs(ix*13.7+3.1,iz*7.3+5.9)<.5){
-      const cx=(ix+.5+(hs(ix*1.7+3.1,iz*2.9+5.7)-.5)*.44)*MCL;
-      const cz=(iz+.5+(hs(ix*3.3+7.7,iz*1.9+1.3)-.5)*.44)*MCL;
+    if(hs(ix*13.7+3.1+MOON_VISIT_HASH,iz*7.3+5.9+MOON_VISIT_HASH)<.5){
+      const cx=(ix+.5+(hs(ix*1.7+3.1+MOON_VISIT_HASH,iz*2.9+5.7+MOON_VISIT_HASH)-.5)*.44)*MCL;
+      const cz=(iz+.5+(hs(ix*3.3+7.7+MOON_VISIT_HASH,iz*1.9+1.3+MOON_VISIT_HASH)-.5)*.44)*MCL;
       const dx0=cx-98.99,dz0=cz-98.99;
       if(dx0*dx0+dz0*dz0>6400){
         const h=moonHeight(cx,cz);
@@ -1561,16 +1564,14 @@ function moonCave(x,z){
   }
   return c;
 }
+function setMoonVisitSeed(seed){MOON_VISIT_SEED=seed;let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))|0;MOON_VISIT_HASH=(h%10000)/1000;MCV.clear()}
 function spawnEarthgate(){
   if(EARTHGATE)return;
   EARTHGATE=buildEarthgateMesh();
   addMsg('·','something glows in the distance...',0.55);
 }
 function removeEarthgate(){
-  if(!EARTHGATE)return;
-  scene.remove(EARTHGATE.group);
-  EARTHGATE.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();});
-  EARTHGATE=null;
+  if(EARTHGATE){scene.remove(EARTHGATE.group);EARTHGATE.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();});EARTHGATE=null;}
   for(const p of RETURN_PORTALS){scene.remove(p.mesh);try{p.mesh.geometry.dispose();p.mat.dispose();}catch(_){}}
   RETURN_PORTALS.length=0;
   if(EARTHGATE_BTN)EARTHGATE_BTN.style.display='none';
@@ -2488,7 +2489,7 @@ window.startRoom=function(serverName,isHost,opts){
         const tag=mkTag();tag.userData.last=null;B.root.add(tag);tag.position.set(0,5.4,0);scene.add(B.root);
         r=rem[from]={root:B.root,body:B,tag,uname:pres.n||'',buf:[],ph:0,vx:0,vz:0,skk:''}}
       lastPresAt=performance.now();
-      r.inMoon=pres.inMoon||0;r.buf.push({t:lastPresAt,x:pres.x,y:pres.y,z:pres.z,ya:pres.ya,mdl:pres.mdl,run:pres.run,hy:pres.hy,hx:pres.hx,ko:pres.ko||0});if(r.buf.length>24)r.buf.shift();
+      r.inMoon=pres.inMoon||0;r.mseed=pres.mseed||'';r.buf.push({t:lastPresAt,x:pres.x,y:pres.y,z:pres.z,ya:pres.ya,mdl:pres.mdl,run:pres.run,hy:pres.hy,hx:pres.hx,ko:pres.ko||0});if(r.buf.length>24)r.buf.shift();
       if(pres.sk){const key=pres.sk.join();if(key!==r.skk){r.skk=key;applySkin(r.body,{t:pres.sk[0],h:pres.sk[1],a:pres.sk[2],g:pres.sk[3],b:pres.sk[4]})}}
       if(pres.n&&r.tag&&r.tag.userData.last!==pres.n){r.tag.userData.last=pres.n;setTag(r.tag,pres.n,pres.hu)}
       if(pres.boat&&(!inBoat||(mySeat===1&&pres.seat===0))){if(!boat.tgt){boat.root.position.x=pres.boat[0];boat.root.position.z=pres.boat[1];boat.heading=pres.boat[2]}boat.tgt=pres.boat}
@@ -2527,7 +2528,7 @@ window.startRoom=function(serverName,isHost,opts){
     if(!rm||rm.state!=='online')return;
     const now=performance.now();
     if(now-rm._lastPres>50){rm._lastPres=now;
-      const msg={x:+P.x.toFixed(2),y:+(P.y-(inBoat?.55:0)).toFixed(2),z:+P.z.toFixed(2),ya:+Math.atan2(Math.sin(inBoat?boat.heading:byaw),Math.cos(inBoat?boat.heading:byaw)).toFixed(3),hy:+(me.hy||0).toFixed(2),hx:+(me.hx||0).toFixed(2),spd:+spd.toFixed(2),mdl:+mdl.toFixed(0),n:uname,hu:me.hu,run:!!running,sk:[SK.t,+SK.h.toFixed(2),SK.a,SK.g,SK.b],seat:inBoat?mySeat:-1,ko:+myKo.toFixed(2),inMoon:IN_MOON};
+      const msg={x:+P.x.toFixed(2),y:+(P.y-(inBoat?.55:0)).toFixed(2),z:+P.z.toFixed(2),ya:+Math.atan2(Math.sin(inBoat?boat.heading:byaw),Math.cos(inBoat?boat.heading:byaw)).toFixed(3),hy:+(me.hy||0).toFixed(2),hx:+(me.hx||0).toFixed(2),spd:+spd.toFixed(2),mdl:+mdl.toFixed(0),n:uname,hu:me.hu,run:!!running,sk:[SK.t,+SK.h.toFixed(2),SK.a,SK.g,SK.b],seat:inBoat?mySeat:-1,ko:+myKo.toFixed(2),inMoon:IN_MOON,mseed:IN_MOON?MOON_VISIT_SEED:''};
       if(inBoat&&(mySeat===0||boat.occupants[0]===null))msg.boat=[+boat.root.position.x.toFixed(2),+boat.root.position.z.toFixed(2),+boat.heading.toFixed(3)];
       rm.emit('pres',msg)}
     if(dragging&&now-rm._lastDrag>50){rm._lastDrag=now;let px=P.x,pz=P.z;const m=Math.hypot(fw.x,fw.z)||1;px+=fw.x/m*1.4;pz+=fw.z/m*1.4;
