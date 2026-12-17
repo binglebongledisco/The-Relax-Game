@@ -756,10 +756,9 @@ g.add(new T.Mesh(mergeParts(D),new T.MeshPhongMaterial({vertexColors:true,shinin
 const gl=new T.Mesh(new T.PlaneGeometry(1.15,.42),new T.MeshPhongMaterial({color:0x9fd6ee,transparent:true,opacity:.42,shininess:120,side:T.DoubleSide}));gl.position.set(0,.5,1.02);gl.rotation.x=-.45;g.add(gl);
 g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
 return {root:g,seats:[new V3(0,.55,-.4),new V3(0,.55,.55)],occupants:[null,null],seatLocal:new V3(0,.55,-.4),heading:0,speed:0}})();
-(function spawnBoat(){const cx=P.x,cz=P.z;let placed=false;
-for(let r=6;r<=80&&!placed;r+=2){for(let k=0;k<32;k++){const a=k*(6.2832/32);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(H(x,z)<-1.2){boat.root.position.set(x,0,z);boat.heading=Math.atan2(cx-x,cz-z);placed=true;break}}}
-if(!placed){const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}
-boat.root.rotation.y=boat.heading})();
+function _boatIsOcean(x,z){if(H(x,z)>=-1.5)return false;if(H(x+24,z)>=-1.0)return false;if(H(x-24,z)>=-1.0)return false;if(H(x,z+24)>=-1.0)return false;if(H(x,z-24)>=-1.0)return false;return true}
+function _boatNearestOcean(cx,cz){for(let r=6;r<=240;r+=6){for(let k=0;k<12;k++){const a=k*(6.2832/12);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(_boatIsOcean(x,z))return {x:x,z:z,heading:Math.atan2(cx-x,cz-z)}}}return null}
+(function spawnBoat(){const cx=P.x,cz=P.z;const s=_boatNearestOcean(cx,cz);if(s){boat.root.position.set(s.x,0,s.z);boat.heading=s.heading}else{const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}boat.root.rotation.y=boat.heading})();
 let inBoat=false,mySeat=-1;const boatSeatW=new V3();
 let boatAuthority=null;const _bv=new V3();
 function boatFollow(dt){const b=boat,g=b.tgt;if(!g)return;const k=1-Math.exp(-dt*9),x0=b.root.position.x,z0=b.root.position.z;b.root.position.x+=(g[0]-x0)*k;b.root.position.z+=(g[1]-z0)*k;b.heading+=Math.atan2(Math.sin(g[2]-b.heading),Math.cos(g[2]-b.heading))*k;b.speed=Math.min(18,Math.hypot(b.root.position.x-x0,b.root.position.z-z0)/Math.max(dt,.001))}
@@ -953,7 +952,7 @@ function regen(q,keepPos){
   for(const r of rocks){if(IN_MOON){r.u.stored=true;r.visible=false;continue}r.u.stored=false;r.visible=true;place(r);r.u.rest=true;r.u.held=false;r.u.remoteHeld=null}
   inBoat=false;mySeat=-1;boat.occupants=[null,null];boat.speed=0;const lb=document.getElementById('lb');if(lb)lb.style.display='none';
   runToggle=false;syncRunBtn();
-  {const cx=P.x,cz=P.z;let placed=false;for(let rr=6;rr<=80&&!placed;rr+=2){for(let k=0;k<32;k++){const a=k*(6.2832/32);const x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;if(H(x,z)<-1.2){boat.root.position.set(x,0,z);boat.heading=Math.atan2(cx-x,cz-z);placed=true;break}}}if(!placed){const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}boat.root.rotation.y=boat.heading}
+  {const cx=P.x,cz=P.z;const s=_boatNearestOcean(cx,cz);if(s){boat.root.position.set(s.x,0,s.z);boat.heading=s.heading}else{const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}boat.root.rotation.y=boat.heading}
   spawnAllPads();
 }
 const MUSIC="Bloxiest Licka.mp3",MUSIC_VOLUME=.2;
