@@ -1581,7 +1581,7 @@ function earthgateTick(dt){
     EARTHGATE_BTN.style.display=near?'block':'none';
   }
 }
-function boardBoat(s){if(inBoat||boat.occupants[s]!==null)return;inBoat=true;mySeat=s;boat.occupants[s]='me';if(held)toss(0);$('lb').style.display='block';bpUpdate(-1)}
+function boardBoat(s){if(IN_MOON||inBoat||boat.occupants[s]!==null)return;inBoat=true;mySeat=s;boat.occupants[s]='me';if(held)toss(0);$('lb').style.display='block';bpUpdate(-1)}
 $('bprompt').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(bnear>=0)boardBoat(bnear)};
 const mmc=$('mm'),mx=mmc.getContext('2d');let mmT=0;
 function miniMap(){if(!SET.minimap||!inGame||chatOpenF||performance.now()<mmHideUntil){mmc.style.display='none';return}const now=performance.now();if(now-mmT<(PERF?520:180))return;mmT=now;mmc.style.display='block';mmc.style.top=Math.ceil($('st').getBoundingClientRect().bottom+6)+'px';
@@ -1618,7 +1618,7 @@ function portalTick(dt){const t=U.uT.value;if(cutT>0&&!(PC&&PC.mine))cutT=Math.m
  if(DIMON){const s=5-P.z,hy=P.y-DIMY;if(cutT<=0&&GS>0&&s<=0&&s>-1.2&&Math.abs(P.x)<1.8&&hy<3.6)leaveDim();else GS=s;const d=Math.hypot(P.x,P.z);if(d>76){P.x*=76/d;P.z*=76/d}}
  else if(PORT&&!PC&&PORT.rv>=.999&&cutT<=0){const dx=P.x-PORT.x,dz=P.z-PORT.z,s=dx*Math.sin(PORT.a)+dz*Math.cos(PORT.a),u=dx*Math.cos(PORT.a)-dz*Math.sin(PORT.a),hy=P.y-PORT.y;
   if(PORT.ps>0&&s<=0&&s>-1.2&&Math.abs(u)<1.8&&hy>-1&&hy<3.6)enterDim();else PORT.ps=s}
- if(inBoat||myKo>0||DIMON||cutT>0)bpUpdate(-1);dimBtnSync();miniMap()}
+ if(inBoat||myKo>0||DIMON||cutT>0||IN_MOON)bpUpdate(-1);dimBtnSync();miniMap()}
 function toggleDimPick(){if(IN_MOON){hud('Not on the moon');return}if(DIMON){hud('Return through the gate first');return}const e=$('dimp');e.style.display=e.style.display==='flex'?'none':'flex'}
 $('dimg').innerHTML=DD.map((d,i)=>'<button class="pb" data-i="'+i+'">'+(i?'🍄':'🪨')+' '+d.n+'</button>').join('');
 $('dimg').onclick=e=>{const b=e.target.closest('button');if(b)reqPortal(+b.dataset.i)};$('dimx').onclick=()=>$('dimp').style.display='none';$('dimc').onclick=()=>{if(!PORT)hud('No portal is open');else closePortal(true)};
@@ -1781,7 +1781,7 @@ let bobX=0,bobY=0,bobRoll=0;
 let ix=cutT>0?0:Math.max(-1,Math.min(1,mv.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)));
 let iy=cutT>0?0:Math.max(-1,Math.min(1,mv.y+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)));
 const sy=Math.sin(ya),cy=Math.cos(ya),g=H(P.x,P.z);
-const swim=!inBoat&&g<-0.6&&P.y<1.0;
+const swim=!IN_MOON&&!inBoat&&g<-0.6&&P.y<1.0;
 const k=Math.min(1,dt*(swim?4:10));
 running = runToggle && !inBoat && !swim && !dragging;
 if(myKo>0){P.v.y-=18*dt;P.y+=P.v.y*dt;const gg=H(P.x,P.z);if(P.y<=gg){P.y=gg;P.v.y=0}
@@ -1867,7 +1867,7 @@ else{
   if(launchVx||launchVz){const _ld=Math.exp(-dt*0.8);launchVx*=_ld;launchVz*=_ld;if(Math.abs(launchVx)<0.02)launchVx=0;if(Math.abs(launchVz)<0.02)launchVz=0}
   const spd=Math.min(1.55,Math.hypot(P.v.x,P.v.z)/5.2);
   const air=!swim&&P.y>H(P.x,P.z)+.35;
-  {const inW=g<-.05&&P.y<.45;if(inW&&spd>.12&&(wkT-=dt)<0){wkT=swim?.28:.4;ripple(P.x,P.z,Math.min(1.2,spd*(swim?.9:.6))+.15)}if(inW&&!wasW&&P.v.y<-1.5){ripple(P.x,P.z,1.6);shake(.1)}wasW=inW}
+  {const inW=!IN_MOON&&g<-.05&&P.y<.45;if(inW&&spd>.12&&(wkT-=dt)<0){wkT=swim?.28:.4;ripple(P.x,P.z,Math.min(1.2,spd*(swim?.9:.6))+.15)}if(inW&&!wasW&&P.v.y<-1.5){ripple(P.x,P.z,1.6);shake(.1)}wasW=inW}
   if(!swim && !air && !dragging && spd>0.05){bobT+=dt*(3.2+spd*9.5*(running?1.2:1));const bobAmp=spd*0.055*(running?1.3:1);const sideAmp=spd*0.030;bobY=Math.sin(bobT*2)*bobAmp;bobX=Math.sin(bobT)*sideAmp;bobRoll=Math.sin(bobT)*spd*0.020}
   else{bobT+=dt*1.2;const sp2=Math.max(0,spd);bobY=Math.sin(bobT*2)*sp2*0.03*Math.max(0,1-Math.abs(P.v.y)*0.5);bobX*=Math.max(0,1-dt*6);bobRoll*=Math.max(0,1-dt*6)}
   const bobRX=cy*bobX,bobRZ=-sy*bobX;
@@ -1884,7 +1884,7 @@ else{
   dirAnim(me,P.v.x,P.v.z,byaw,dt);{const rel=Math.atan2(Math.sin(ya+Math.PI-byaw),Math.cos(ya+Math.PI-byaw)),kk=Math.min(1,dt*10);me.hy=(me.hy||0)+(Math.max(-1.1,Math.min(1.1,rel))-(me.hy||0))*kk;me.hx=(me.hx||0)+(Math.max(-.7,Math.min(.7,-pt*.8))-(me.hx||0))*kk}
   pose(me,U.uT.value,ph,spd,mdl,!!held,0,runFlag);net(dt,U.uT.value,spd,mdl);if(fr%30===0)hud()}
 if((tp||emote>0)&&myKo<=0&&!pulledBy){cam.position.addScaledVector(fw,-3.4).addScaledVector(rt,.5);cam.position.y=Math.max(cam.position.y,H(cam.position.x,cam.position.z)+.4)}
-const uw=cam.position.y<0;if(uw!==wasUw){wasUw=uw;fogC.set(uw?0x0c4a5e:0xb9cfe6);scene.fog.density=wU.uFd.value=uw?.075:.014;$('ov').style.opacity=uw?1:0}
+const uw=!IN_MOON&&cam.position.y<0;if(uw!==wasUw){wasUw=uw;fogC.set(uw?0x0c4a5e:0xb9cfe6);scene.fog.density=wU.uFd.value=uw?.075:.014;$('ov').style.opacity=uw?1:0}
 if(!uw)fogC.copy(FOG0);
 const wantHand=!tp && emote===0 && myKo<=0 && !inBoat && (!!held||!!dragging||eatT>=0);
 handVis+=((wantHand?1:0)-handVis)*Math.min(1,dt*7);
@@ -1904,7 +1904,7 @@ if(eatT>=0){eatT+=dt;const ep=Math.min(1,eatT/EAT_DUR);const eb0=ep<0.5?ep*2:(1-
 if(held){holdSocket.updateWorldMatrix(true,false);holdSocket.matrixWorld.decompose(_hp,_hq,new T.Vector3());
 if(lastHeld!==held){lastHeld=held;pulling=1}
 if(pulling){const kk=Math.min(1,dt*11);held.position.lerp(_hp,kk);held.quaternion.slerp(_hq,kk);if(held.position.distanceToSquared(_hp)<.002)pulling=0}else{held.position.copy(_hp);held.quaternion.copy(_hq)}}}
-skyM.position.copy(cam.position);water.position.set(P.x,0,P.z);
+skyM.position.copy(cam.position);water.position.set(P.x,0,P.z);water.visible=!IN_MOON;boat.root.visible=!IN_MOON;
 sun.target.position.set(Math.round(P.x/2)*2,0,Math.round(P.z/2)*2);sun.position.copy(sun.target.position).addScaledVector(SUN,90);
 if(!DIMON)chunks(false);portalTick(dt);moonPortalTick(dt);earthgateTick(dt);if(fr%4===0)rd.shadowMap.needsUpdate=true;
 for(let i=0;i<rocks.length;i++){const r=rocks[i],u=r.u;
