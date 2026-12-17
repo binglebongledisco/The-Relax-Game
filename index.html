@@ -1311,7 +1311,7 @@ const DD=[{n:'Rock Dimension',sky:'#2b1f1c',fog:'#9a7a66',fl:'#6a5648',col:'#ff9
 let PORT=null,PC=null,PCL=null,tpSave=false,bnear=-1,GS=1,BURST=null;
 function rngF(s){let a=s>>>0||1;return()=>{a=(a+0x6D2B79F5)>>>0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function spaceOf(y){return y<400?-1:y>530?1:0}
-function remVis(sp){for(const id in rem){const r=rem[id];r.root.visible=spaceOf(r.root.position.y)===sp}}
+function remVis(sp){for(const id in rem){const r=rem[id];r.root.visible=(r.inMoon===IN_MOON)&&(spaceOf(r.root.position.y)===sp)}}
 function flash(){const f=$('fl');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 const PRT=new T.WebGLRenderTarget(256,256,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}),ORT=new T.WebGLRenderTarget(256,256,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}),pcam=new T.PerspectiveCamera(70,1,.1,400),ocam=new T.PerspectiveCamera(70,1,.1,400);
 const GT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
@@ -2466,6 +2466,7 @@ window.startRoom=function(serverName,isHost,opts){
     const now=performance.now()-DELAY,kk=Math.min(1,dt*10);
     for(const id in rem){
       const r=rem[id],b=r.buf;
+      r.root.visible=(r.inMoon===IN_MOON);
       if(!b||!b.length)continue;
       let a=-1;for(let k=0;k<b.length;k++){if(b[k].t<=now)a=k;else break}
       const p=a<0?b[0]:b[a],q=(a<0||a===b.length-1)?p:b[a+1],f=q===p?0:(now-p.t)/Math.max(1,q.t-p.t);
@@ -2473,7 +2474,7 @@ window.startRoom=function(serverName,isHost,opts){
       let dy=q.ya-p.ya;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const ya=p.ya+dy*f;
       if(dt>0){r.vx+=((x-R.position.x)/dt-r.vx)*kk;r.vz+=((z-R.position.z)/dt-r.vz)*kk}
       R.position.set(x,y,z);R.rotation.y=ya;if(r.seat>=0&&boat.occupants[r.seat]===id){boat.root.updateMatrixWorld();_bv.copy(boat.seats[r.seat]).applyMatrix4(boat.root.matrixWorld);R.position.set(_bv.x,_bv.y-.55,_bv.z);R.rotation.y=boat.heading}
-      if(R.position.distanceToSquared(P)>19600)continue;
+      if(r.inMoon!==IN_MOON)continue;if(R.position.distanceToSquared(P)>19600)continue;
       const spd=Math.min(1.55,Math.hypot(r.vx,r.vz)/5.2);r.ph+=dt*spd*9;
       dirAnim(B,r.vx,r.vz,ya,dt);B.hy=(B.hy||0)+((q.hy||0)-(B.hy||0))*kk;B.hx=(B.hx||0)+((q.hx||0)-(B.hx||0))*kk;
       pose(B,U.uT.value,r.ph,spd,q.mdl,false,q.ko||0,q.run&&spd>.15);
@@ -2487,7 +2488,7 @@ window.startRoom=function(serverName,isHost,opts){
         const tag=mkTag();tag.userData.last=null;B.root.add(tag);tag.position.set(0,5.4,0);scene.add(B.root);
         r=rem[from]={root:B.root,body:B,tag,uname:pres.n||'',buf:[],ph:0,vx:0,vz:0,skk:''}}
       lastPresAt=performance.now();
-      r.buf.push({t:lastPresAt,x:pres.x,y:pres.y,z:pres.z,ya:pres.ya,mdl:pres.mdl,run:pres.run,hy:pres.hy,hx:pres.hx,ko:pres.ko||0});if(r.buf.length>24)r.buf.shift();
+      r.inMoon=pres.inMoon||0;r.buf.push({t:lastPresAt,x:pres.x,y:pres.y,z:pres.z,ya:pres.ya,mdl:pres.mdl,run:pres.run,hy:pres.hy,hx:pres.hx,ko:pres.ko||0});if(r.buf.length>24)r.buf.shift();
       if(pres.sk){const key=pres.sk.join();if(key!==r.skk){r.skk=key;applySkin(r.body,{t:pres.sk[0],h:pres.sk[1],a:pres.sk[2],g:pres.sk[3],b:pres.sk[4]})}}
       if(pres.n&&r.tag&&r.tag.userData.last!==pres.n){r.tag.userData.last=pres.n;setTag(r.tag,pres.n,pres.hu)}
       if(pres.boat&&(!inBoat||(mySeat===1&&pres.seat===0))){if(!boat.tgt){boat.root.position.x=pres.boat[0];boat.root.position.z=pres.boat[1];boat.heading=pres.boat[2]}boat.tgt=pres.boat}
@@ -2526,7 +2527,7 @@ window.startRoom=function(serverName,isHost,opts){
     if(!rm||rm.state!=='online')return;
     const now=performance.now();
     if(now-rm._lastPres>50){rm._lastPres=now;
-      const msg={x:+P.x.toFixed(2),y:+(P.y-(inBoat?.55:0)).toFixed(2),z:+P.z.toFixed(2),ya:+Math.atan2(Math.sin(inBoat?boat.heading:byaw),Math.cos(inBoat?boat.heading:byaw)).toFixed(3),hy:+(me.hy||0).toFixed(2),hx:+(me.hx||0).toFixed(2),spd:+spd.toFixed(2),mdl:+mdl.toFixed(0),n:uname,hu:me.hu,run:!!running,sk:[SK.t,+SK.h.toFixed(2),SK.a,SK.g,SK.b],seat:inBoat?mySeat:-1,ko:+myKo.toFixed(2)};
+      const msg={x:+P.x.toFixed(2),y:+(P.y-(inBoat?.55:0)).toFixed(2),z:+P.z.toFixed(2),ya:+Math.atan2(Math.sin(inBoat?boat.heading:byaw),Math.cos(inBoat?boat.heading:byaw)).toFixed(3),hy:+(me.hy||0).toFixed(2),hx:+(me.hx||0).toFixed(2),spd:+spd.toFixed(2),mdl:+mdl.toFixed(0),n:uname,hu:me.hu,run:!!running,sk:[SK.t,+SK.h.toFixed(2),SK.a,SK.g,SK.b],seat:inBoat?mySeat:-1,ko:+myKo.toFixed(2),inMoon:IN_MOON};
       if(inBoat&&(mySeat===0||boat.occupants[0]===null))msg.boat=[+boat.root.position.x.toFixed(2),+boat.root.position.z.toFixed(2),+boat.heading.toFixed(3)];
       rm.emit('pres',msg)}
     if(dragging&&now-rm._lastDrag>50){rm._lastDrag=now;let px=P.x,pz=P.z;const m=Math.hypot(fw.x,fw.z)||1;px+=fw.x/m*1.4;pz+=fw.z/m*1.4;
