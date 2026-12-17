@@ -1677,10 +1677,11 @@ $('bprompt').onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(bnear>=
 const mmc=$('mm'),mx=mmc.getContext('2d');let mmT=0;
 function miniMap(){if(!SET.minimap||!inGame||chatOpenF||performance.now()<mmHideUntil){mmc.style.display='none';return}const now=performance.now();if(now-mmT<(PERF?520:180))return;mmT=now;mmc.style.display='block';mmc.style.top=Math.ceil($('st').getBoundingClientRect().bottom+6)+'px';
  const N=24,C=4,cs=Math.cos(ya),sn=Math.sin(ya),sc=48/60;
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+.5-N/2)*5,v=(N/2-j-.5)*5,h=DIMON?9:H(P.x+u*cs-v*sn,P.z-u*sn-v*cs);mx.fillStyle=DIMON?DD[DIMIN].fl:h<-.3?'#2a6f9e':h<.6?'#d8c58a':h<8?'#4f9a4a':'#8a8f86';mx.fillRect(i*C,j*C,C,C)}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i+.5-N/2)*5,v=(N/2-j-.5)*5,h=DIMON?9:H(P.x+u*cs-v*sn,P.z-u*sn-v*cs);mx.fillStyle=DIMON?DD[DIMIN].fl:IN_MOON?(h<0?'#383b42':h<4?'#4a4e57':h<10?'#6c6f78':h<16?'#8a8d96':'#a8abb4'):h<-.3?'#2a6f9e':h<.6?'#d8c58a':h<8?'#4f9a4a':'#8a8f86';mx.fillRect(i*C,j*C,C,C)}
  const dot=(x,z,col,rad,ring)=>{const dx=x-P.x,dz=z-P.z;let u=(dx*cs-dz*sn)*sc,v=-(dx*sn+dz*cs)*sc;const m=Math.hypot(u,v);if(m>44){u*=44/m;v*=44/m}mx.beginPath();mx.arc(48+u,48-v,rad,0,6.283);if(ring){mx.strokeStyle=col;mx.lineWidth=2;mx.stroke()}else{mx.fillStyle=col;mx.fill()}};
- if(!DIMON)dot(boat.root.position.x,boat.root.position.z,'#ff8a2a',3);for(const id in rem){const q=rem[id].root.position;if(spaceOf(q.y)===DIMIN)dot(q.x,q.z,'#ffd21f',3)}
- if(DIMON)dot(0,5,DD[DIMIN].col,5,1);else if(PORT)dot(PORT.x,PORT.z,DD[PORT.d].col,5,1);
+ if(!DIMON&&!IN_MOON)dot(boat.root.position.x,boat.root.position.z,'#ff8a2a',3);for(const id in rem){const q=rem[id].root.position;if(spaceOf(q.y)===DIMIN)dot(q.x,q.z,'#ffd21f',3)}
+ if(DIMON)dot(0,5,DD[DIMIN].col,5,1);else if(PORT&&!IN_MOON)dot(PORT.x,PORT.z,DD[PORT.d].col,5,1);
+ if(IN_MOON){if(EARTHGATE)dot(EARTHGATE.x,EARTHGATE.z,EARTHGATE.activated?'#3a5a70':'#7ad0ff',4,1);for(const g of PM.values()){if(!g.c||g.c.t!==5)continue;dot(g.c.x,g.c.z,EG_ACT.has(g.c.id)?'#3a5a70':'#7ad0ff',4,1)}}
  mx.fillStyle='#fff';mx.beginPath();mx.moveTo(48,41);mx.lineTo(53,53);mx.lineTo(48,50);mx.lineTo(43,53);mx.fill()}
 function portalTick(dt){const t=U.uT.value;if(cutT>0&&!(PC&&PC.mine))cutT=Math.max(0,cutT-dt);burstTick(dt);
  if(PC){const cl=x=>Math.min(1,Math.max(0,x)),E=x=>x*x*(3-2*x),p=Math.min(1,(performance.now()-PC.t0)/PC.dur);if(PC.B)PC.B.bend=p<1?Math.max(p,.0001):0;
