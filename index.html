@@ -418,7 +418,7 @@ cam.rotation.order='YXZ';scene.add(cam);
 scene.fog=new T.FogExp2(0xb9cfe6,.014);const fogC=scene.fog.color,FOG0=fogC.clone();
 function rs(){rd.setPixelRatio(pr);rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
-const SET={master:1.0,music:1.0,pr:2,fov:70,sens:1.0,invertY:false,minimap:true,shadows:true,reflect:true};
+const SET={master:1.0,music:1.0,pr:2,fov:70,sens:1.0,invertY:false,minimap:true,shadows:true,reflect:true,boatCam:true};
 let REFLECT=true,PMAX=pm;
 function loadSet(){try{const s=JSON.parse(localStorage.getItem('rlx-settings')||'{}');for(const k in SET)if(k in s&&typeof s[k]===typeof SET[k])SET[k]=s[k]}catch(e){}}
 function saveSet(){try{localStorage.setItem('rlx-settings',JSON.stringify(SET))}catch(e){}}
@@ -466,6 +466,7 @@ function renderSettings(){
  b.appendChild(sec('Controls'));
  b.appendChild(mk('Look sensitivity',slider('sens',.3,2,.1,v=>v.toFixed(1)+'x')));
  b.appendChild(mk('Invert look (Y)',toggle('invertY')));
+ b.appendChild(mk('Auto-align camera in boat',toggle('boatCam')));
  b.appendChild(sec('Interface'));
  b.appendChild(mk('Minimap',toggle('minimap')));
 }
@@ -1824,6 +1825,7 @@ else{
     boat.root.updateMatrixWorld();boatSeatW.copy(boat.seats[mySeat]).applyMatrix4(boat.root.matrixWorld);
     P.x=boatSeatW.x;P.y=boatSeatW.y;P.z=boatSeatW.z;P.v.set(0,0,0);
     if(jump)leaveBoat();
+    if(SET.boatCam&&look===null){const _bh=boat.heading+Math.PI;ya+=Math.atan2(Math.sin(_bh-ya),Math.cos(_bh-ya))*Math.min(1,dt*6)}
     cam.position.set(P.x,P.y+1.6,P.z);cam.rotation.set(pt,ya,0);cam.getWorldDirection(fw);rt.set(Math.cos(ya),0,-Math.sin(ya));
     me.root.visible=true;me.hd.visible=true;me.root.position.set(P.x,P.y-.55,P.z);me.root.rotation.y=boat.heading;
     pose(me,U.uT.value,0,0,4,false,0,false);net(dt,U.uT.value,0,4);if(fr%30===0)hud()}
