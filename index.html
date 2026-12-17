@@ -1827,7 +1827,7 @@ else{
     me.root.visible=true;me.hd.visible=true;me.root.position.set(P.x,P.y-.55,P.z);me.root.rotation.y=boat.heading;
     pose(me,U.uT.value,0,0,4,false,0,false);net(dt,U.uT.value,0,4);if(fr%30===0)hud()}
   else if(swim){
-    const cp=Math.cos(pt),SURF=.05;
+    const cp=Math.cos(pt),SURF=-.8;
     const tx=(-sy*cp*iy+cy*ix)*3.4,tz=(-cy*cp*iy-sy*ix)*3.4;
     const aboveW=P.y>SURF+.12;
     if(aboveW){P.v.y-=18*dt;P.v.x+=(tx*.5-P.v.x)*Math.min(1,dt*2);P.v.z+=(tz*.5-P.v.z)*Math.min(1,dt*2)}
@@ -1835,7 +1835,7 @@ else{
       const je=jump&&!jPW;jPW=jump;if(jump){if(P.y<SURF-.35)fy=4;else if(je)P.v.y=Math.max(P.v.y,5)}
       P.v.x+=(tx-P.v.x)*k;P.v.y+=(fy-P.v.y)*k;P.v.z+=(tz-P.v.z)*k;
       if(!jump&&P.y>=SURF)P.v.y=Math.min(P.v.y,(SURF-P.y)*4);gYw=P.y}
-    P.x+=P.v.x*dt;P.z+=P.v.z*dt;P.y+=P.v.y*dt;
+    P.x+=P.v.x*dt;P.z+=P.v.z*dt;P.y+=P.v.y*dt;if(P.v.y>0&&P.y>SURF){P.y=SURF;P.v.y=0}
     const gw=H(P.x,P.z);if(P.y<gw+.05){P.y=gw+.05;if(P.v.y<0)P.v.y=0}
     resolvePointCollisions(P,P.y,0.4);
     cam.position.set(P.x,P.y+1.6,P.z);cam.rotation.set(pt,ya,0);cam.getWorldDirection(fw);rt.set(Math.cos(ya),0,-Math.sin(ya));
