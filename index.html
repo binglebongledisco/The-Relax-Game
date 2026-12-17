@@ -1392,7 +1392,7 @@ function bpUpdate(n){if(n===bnear)return;bnear=n;const b=$('bprompt');b.style.di
 let MOON_TELEPORT_COOLDOWN=0,EARTH_STATE=null,MOON_FADE=null;const MOON_SEED='moon_fixed_seed_v1';
 const MOON_PORTALS=[];
 let MOON_PORTAL_BTN=null;
-let EARTHGATE=null,EARTHGATE_BTN=null;
+let EARTHGATE=null,EARTHGATE_BTN=null;const EG_ACT=new Set();
 const RETURN_PORTALS=[];
 function spawnMoonVortex(g,c){
   const a=hs(c.u*97+2,c.x*0.1)*3.14;
@@ -1599,6 +1599,7 @@ function enterEarthVortex(){
   sfx('boing');
   setTimeout(()=>{
     IN_MOON=0;U.uMoon.value=0;
+    EG_ACT.clear();
     removeEarthgate();
     const st=EARTH_STATE;
     if(st){setSeed(st.seed);P.x=st.x;P.z=st.z;ya=st.ya;pt=st.pt;regen(st.seed,true);}
@@ -1615,8 +1616,17 @@ function enterEarthVortex(){
     },100);
   },550);
 }
+function _egTargets(){
+  const out=[];
+  if(EARTHGATE)out.push({kind:'fixed',ref:EARTHGATE,x:EARTHGATE.x,y:EARTHGATE.y,z:EARTHGATE.z,act:!!EARTHGATE.activated});
+  for(const g of PM.values()){
+    if(!g.c||g.c.t!==5)continue;
+    out.push({kind:'poi',ref:g,x:g.c.x,y:g.c.y+4.4,z:g.c.z,act:EG_ACT.has(g.c.id)});
+  }
+  return out;
+}
 function earthgateTick(dt){
-  if(!EARTHGATE||!IN_MOON){if(EARTHGATE_BTN)EARTHGATE_BTN.style.display='none';return;}
+  if(!IN_MOON){if(EARTHGATE_BTN)EARTHGATE_BTN.style.display='none';return;}
   for(let i=RETURN_PORTALS.length-1;i>=0;i--){
     const p=RETURN_PORTALS[i];
     const k=Math.min(1,(performance.now()-p.t0)/p.growDur);
@@ -1630,9 +1640,13 @@ function earthgateTick(dt){
     }
   }
   if(fr%10===0){
-    const dx=EARTHGATE.x-P.x,dz=EARTHGATE.z-P.z;
-    const d2=dx*dx+dz*dz;
-    const near=d2<144&&!EARTHGATE.activated;
+    let best=null,bestD=144;
+    for(const t of _egTargets()){
+      if(t.act)continue;
+      const dx=t.x-P.x,dz=t.z-P.z,d2=dx*dx+dz*dz;
+      if(d2<bestD){bestD=d2;best=t}
+    }
+    const near=!!best;
     if(!EARTHGATE_BTN){
       EARTHGATE_BTN=document.createElement('button');
       EARTHGATE_BTN.id='egatebtn';
@@ -1640,9 +1654,16 @@ function earthgateTick(dt){
       EARTHGATE_BTN.style.cssText='display:none;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + clamp(84px,15vmin,108px));width:clamp(70px,13.5vmin,96px);height:clamp(70px,13.5vmin,96px);font-size:clamp(10px,1.6vmin,13px);background:radial-gradient(circle at 35% 30%,#8ad0ff,#2a7ac8);color:#fff;font-weight:900;border-radius:50%;border:2px solid #a8d0ff;z-index:5;cursor:pointer;touch-action:manipulation';
       EARTHGATE_BTN.onpointerdown=function(e){
         e.preventDefault();e.stopPropagation();
-        if(!EARTHGATE||EARTHGATE.activated)return;
-        spawnReturnVortex(EARTHGATE.x,EARTHGATE.y,EARTHGATE.z);
-        EARTHGATE.activated=true;
+        let b=null,bd=144;
+        for(const t of _egTargets()){
+          if(t.act)continue;
+          const dx=t.x-P.x,dz=t.z-P.z,d2=dx*dx+dz*dz;
+          if(d2<bd){bd=d2;b=t}
+        }
+        if(!b)return;
+        spawnReturnVortex(b.x,b.y,b.z);
+        if(b.kind==='fixed')b.ref.activated=true;
+        else EG_ACT.add(b.ref.c.id);
         EARTHGATE_BTN.style.display='none';
         sfx('whoosh');
       };
