@@ -898,12 +898,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb*(.8+.3*n2+.15*n3),moss,mm*.8);
 vec2 gb=vec2((n3-.5)*.5,(n2-.5)*.5);float nr=.35;`}),gvM=new T.MeshBasicMaterial({vertexColors:true,fog:false}),
 halo=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'#fff6');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
 const AD=['Quiet','Amber','Hollow','Drifting','Silver','Wandering','Moss','Ember','Velvet','Pale','Lantern','Starlit'],
-NMS=[['Grotto','Cavern','Burrow','Hollow'],['Henge','Circle','Ring'],['Tower','Spire','Watch'],['Monolith','Obelisk','Stone'],['Moon Gate','Arch','Portal']],
+NMS=[['Grotto','Cavern','Burrow','Hollow'],['Henge','Circle','Ring'],['Tower','Spire','Watch'],['Monolith','Obelisk','Stone'],['Moon Gate','Arch','Portal'],['Earth Gate','Return Gate','Home Gate']],
 QS=[['What sound do you miss the most?','Whisper something into the dark. What would you say?','Describe the coziest place you remember.'],
 ['Who would you invite to a gathering here?','What tradition would you start in a circle like this?','Which song belongs to this place?'],
 ['What would you do with a view that never ends?','Describe the best view you have ever seen.','Which direction would you travel first?'],
 ['If this stone could answer one question, what would you ask?','What do you wish you could remember?','What is something you are quietly proud of?'],
-['Where would a gate like this take you?','What would you leave behind to step through?','Describe a place you have never been but want to visit?']];
+['Where would a gate like this take you?','What would you leave behind to step through?','Describe a place you have never been but want to visit?'],['What would you take back with you?','What did the moon teach you?','Where is home to you?']];
 const ORE_COLS=[0x4ac8dd,0xd89a3a,0x9a7add,0x35c890,0xdd5ab8,0xd8c058,0xd86a20,0x6ab8dd];
 const oreGeos=new Map(),oreById=new Map();
 function oreGeo(seed){const k=Math.round(seed*997)|0;let g=oreGeos.get(k);if(g)return g;
@@ -956,6 +956,7 @@ oc(.8,1,1.4,0,y+17.8,0,[1.5,.8,1.3]);gl(0,y+17.8,0,0xdd5ab8,14)}
 else if(c.t===3){{const m0=mt(0,c.y,0).multiply(ry(r(1)*3));for(let k=0;k<3;k++)S.push([new T.BoxGeometry(3.4-k*.7,.5,2.2-k*.4).translate(0,-.2+k*.5,0),m0,ST,.06,SH]);
 S.push([new T.CylinderGeometry(.55,.9,11,4,6).rotateY(Math.PI/4).scale(1.2,1,.6).translate(0,3.5,0),m0,[.55,.58,.68],.08,SH],[new T.ConeGeometry(.78,1.4,4).rotateY(Math.PI/4).scale(1.2,1,.6).translate(0,9.7,0),m0,[.7,.72,.8],.04,SH]);
 for(let k=0;k<5;k++)G.push([new T.BoxGeometry(.5,.07,.04),m0.clone().multiply(mt(0,2.2+k*1.5,.36)),[.5,1.3,1.6],0,()=>1])}for(let k=0;k<3;k++)oc(.35,1,1.5,Math.cos(k*2.09)*2.6,c.y+4+k*.8,Math.sin(k*2.09)*2.6,[.6,1.3,1.5]);gl(0,c.y+6,0,0x6ab8dd,10)}
+else if(c.t===5){const y=c.y+4.4,a=r(2)*3.14;{const m1=mt(0,y,0).multiply(ry(a));const bs=[.28,.45,.62],bb=[.45,.75,1.0],gc=[.5,.8,.95];S.push([new T.TorusGeometry(4.6,.42,10,48),m1,bs,.07,SH],[new T.TorusGeometry(4.6,.12,6,48).translate(0,0,.28),m1,bb,0,()=>1]);for(const sd of[-1,1])for(let k=0;k<2;k++)S.push([new T.BoxGeometry(1.3-k*.3,.5,1.3-k*.3).translate(sd*4.6,-4.2+k*.4,0),m1,bs,.05,SH]);S.push([new T.OctahedronGeometry(.45).scale(1,1.3,.7).translate(0,4.6,0),m1,gc,.03,SH]);for(let k=0;k<12;k++){const t=k/12*6.283;G.push([new T.OctahedronGeometry(.07),m1.clone().multiply(mt(Math.cos(t)*4.6,Math.sin(t)*4.6,.45)),[.6,1.2,1.8],0,()=>1])}}const d=new T.Mesh(new T.CircleGeometry(4.2,24),new T.MeshBasicMaterial({color:0x4a9dd8,transparent:true,opacity:.14,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,fog:false}));d.position.y=y;d.rotation.y=a;g.add(d);gl(0,y,0,0x4a9dd8,12)}
 else{const y=c.y+4.4,a=r(2)*3.14;{const m1=mt(0,y,0).multiply(ry(a));S.push([new T.TorusGeometry(4.6,.42,10,48),m1,ST,.07,SH],[new T.TorusGeometry(4.6,.12,6,48).translate(0,0,.28),m1,[.5,.75,.6],0,()=>1]);
 for(const sd of[-1,1])for(let k=0;k<2;k++)S.push([new T.BoxGeometry(1.3-k*.3,.5,1.3-k*.3).translate(sd*4.6,-4.2+k*.4,0),m1,ST,.05,SH]);
 S.push([new T.OctahedronGeometry(.45).scale(1,1.3,.7).translate(0,4.6,0),m1,[.7,.65,.8],.03,SH]);
@@ -976,9 +977,9 @@ function ask(c){const q=QS[c.t][Math.random()*3|0],n=poiName(c);sfx('disc');addM
 let bt=0;
 function showBanner(c){const e=$('bn');e.innerHTML='<small>discovered</small>'+poiName(c);e.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>e.classList.remove('on'),3800)}
 function discover(c){disc.add(c.id);showBanner(c);ask(c);if(rm)rm.emit('disc',{id:c.id})}
-function poiTick(dt,t){if(IN_MOON)return;if(fr%12===0){const ix=Math.floor(P.x/CL),iz=Math.floor(P.z/CL);let n=0;
-for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const c=cave((ix+a+.5)*CL,(iz+b+.5)*CL);if(c&&n<2&&!PM.has(c.id)){buildPOI(c);n++}}
-for(const[k,g]of PM){if(Math.abs(g.c.x-P.x)>CL*5||Math.abs(g.c.z-P.z)>CL*5)dropPOI(k);else if(!disc.has(k)&&Math.hypot(g.c.x-P.x,g.c.z-P.z)<(g.c.t?11:7))discover(g.c)}}
+function poiTick(dt,t){if(fr%12===0){const ix=Math.floor(P.x/(IN_MOON?MCL:CL)),iz=Math.floor(P.z/(IN_MOON?MCL:CL));let n=0;
+for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const c=IN_MOON?moonCave((ix+a+.5)*MCL,(iz+b+.5)*MCL):cave((ix+a+.5)*CL,(iz+b+.5)*CL);if(c&&n<2&&!PM.has(c.id)){buildPOI(c);n++}}
+for(const[k,g]of PM){if(Math.abs(g.c.x-P.x)>(IN_MOON?MCL:CL)*5||Math.abs(g.c.z-P.z)>(IN_MOON?MCL:CL)*5)dropPOI(k);else if(!disc.has(k)&&Math.hypot(g.c.x-P.x,g.c.z-P.z)<(g.c.t?11:7))discover(g.c)}}
 for(const g of PM.values())if(g.gm){g.gm.rotation.y+=dt*g.spin;if(g.c.t===3)g.gm.position.y=Math.sin(t*.9)*.3}for(const L of lhPool){const b=L.userData.beam;if(b){b.rotation.y=t*0.9}}}
 function regen(q,keepPos){
   const kx=P.x,kz=P.z;
@@ -998,7 +999,7 @@ function regen(q,keepPos){
   for(const r of rocks){if(IN_MOON){r.u.stored=true;r.visible=false;continue}r.u.stored=false;r.visible=true;place(r);r.u.rest=true;r.u.held=false;r.u.remoteHeld=null}
   inBoat=false;mySeat=-1;boat.occupants=[null,null];boat.speed=0;const lb=document.getElementById('lb');if(lb)lb.style.display='none';
   runToggle=false;syncRunBtn();
-  {const cx=P.x,cz=P.z;const s=_boatNearestOcean(cx,cz);if(s){boat.root.position.set(s.x,0,s.z);boat.heading=s.heading}else{const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}boat.root.rotation.y=boat.heading}
+  if(!IN_MOON){const cx=P.x,cz=P.z;const s=_boatNearestOcean(cx,cz);if(s){boat.root.position.set(s.x,0,s.z);boat.heading=s.heading}else{const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}boat.root.rotation.y=boat.heading}boat.root.visible=!IN_MOON;
   spawnAllPads();
 }
 const MUSIC="Bloxiest Licka.mp3",MUSIC_VOLUME=.2;
@@ -1537,6 +1538,28 @@ function buildEarthgateMesh(){
   sp.position.y=y;sp.scale.set(12,12,1);g.add(sp);
   scene.add(g);
   return {group:g,x:gx,y:gy,z:gz,activated:false};
+}
+const MCL=256,MCV=new Map();
+function moonCave(x,z){
+  const ix=Math.floor(x/MCL),iz=Math.floor(z/MCL);
+  const k=ix+','+iz;
+  let c=MCV.get(k);
+  if(c===undefined){
+    c=null;
+    if(hs(ix*13.7+3.1,iz*7.3+5.9)<.5){
+      const cx=(ix+.5+(hs(ix*1.7+3.1,iz*2.9+5.7)-.5)*.44)*MCL;
+      const cz=(iz+.5+(hs(ix*3.3+7.7,iz*1.9+1.3)-.5)*.44)*MCL;
+      const dx0=cx-98.99,dz0=cz-98.99;
+      if(dx0*dx0+dz0*dz0>6400){
+        const h=moonHeight(cx,cz);
+        const sl=Math.max(Math.abs(moonHeight(cx+6,cz)-h),Math.abs(moonHeight(cx,cz+6)-h));
+        if(sl<1.6&&h>.2)c={t:5,x:cx,z:cz,y:h,f:h,id:'m'+ix+','+iz,u:hs(ix*7.3+1.1,iz*3.1+4.7)};
+      }
+    }
+    if(MCV.size>20000)MCV.clear();
+    MCV.set(k,c);
+  }
+  return c;
 }
 function spawnEarthgate(){
   if(EARTHGATE)return;
