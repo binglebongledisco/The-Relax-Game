@@ -490,7 +490,7 @@ function _ssEnsure(){
   _ssStar.mesh=l;
 }
 function tickShootingStar(dt){
-  const dark=NIGHT||IN_MOON;
+  const dark=NIGHT;
   const st=_ssStar;
   if(!dark){if(st.mesh)st.mesh.visible=false;return}
   _ssEnsure();
@@ -511,9 +511,9 @@ function tickShootingStar(dt){
     st.next-=dt;
     if(st.next<=0){
       const az=Math.random()*Math.PI*2;
-      const el=0.4+Math.random()*0.9;
+      const el=0.08+Math.random()*1.37;
       const daz=az+(Math.random()-0.5)*2.5;
-      const elB=Math.max(0.15,el-(0.1+Math.random()*0.2));
+      const elB=Math.max(0.02,el-(0.1+Math.random()*0.2));
       st.dirA.set(Math.cos(az)*Math.cos(el),Math.sin(el),Math.sin(az)*Math.cos(el)).normalize();
       st.dirB.set(Math.cos(daz)*Math.cos(elB),Math.sin(elB),Math.sin(daz)*Math.cos(elB)).normalize();
       st.maxLife=0.6+Math.random()*0.5;
