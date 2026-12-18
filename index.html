@@ -3037,6 +3037,7 @@ window.startRoom=function(serverName,isHost,opts){
   };
 // ============ AUTO-UPDATE SYSTEM ============
 (function(){
+  if(location.protocol!=='https:'&&location.protocol!=='http:')return;
   const RAW_URL='https://raw.githubusercontent.com/binglebongledisco/The-Relax-Game/main/index.html';
   const PAGES_URL='https://binglebongledisco.github.io/The-Relax-Game/';
   let bootHash=null,updateStage='idle';
