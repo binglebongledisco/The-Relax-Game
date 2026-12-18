@@ -1437,16 +1437,19 @@ function enterMoonVortex(){
     if(rm&&rm.state==='online'){for(const id in rem){const r=rem[id];if(r.inMoon===1&&r.mseed){adoptSeed=r.mseed;break}}}
     setMoonVisitSeed(adoptSeed||('mv_'+Math.random().toString(36).slice(2,10)));
     setSeed(MOON_SEED);U.uMoon.value=1;applyDayNight();
-    let moonX=0,moonZ=0,found=false;
-    for(let tries=0;tries<30&&!found;tries++){
+    let moonX=0,moonZ=5,found=false;
+    for(let tries=0;tries<20&&!found;tries++){
       const ang=Math.random()*6.283;
-      const rad=Math.random()*80;
-      const x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
+      const rad=Math.random()*12;
+      const x=Math.cos(ang)*rad,z=5+Math.sin(ang)*rad;
       const h=H(x,z);
-      if(h>0.5&&slope(x,z,h)<0.8){moonX=x;moonZ=z;found=true}
+      if(h>0.3&&slope(x,z,h)<1.2&&Math.hypot(x,z+5)>3){moonX=x;moonZ=z;found=true}
     }
     P.x=moonX;P.z=moonZ;
     regen(MOON_SEED,true);
+    buildMoonFlag();
+    ya=Math.atan2(moonX, moonZ+5);
+    pt=0;
     setTimeout(()=>{if(!IN_MOON||!rm||rm.state!=='online')return;const all=[{id:rm.id||'',seed:MOON_VISIT_SEED}];for(const id in rem){const r=rem[id];if(r.inMoon===1&&r.mseed)all.push({id,seed:r.mseed})}if(all.length<=1)return;all.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);if(all[0].seed!==MOON_VISIT_SEED){setMoonVisitSeed(all[0].seed);for(const k of [...PM.keys()])dropPOI(k)}},500);
     setTimeout(()=>{
       f.style.opacity='0';
@@ -1543,22 +1546,21 @@ function buildEarthgateMesh(){
   scene.add(g);
   return {group:g,x:gx,y:gy,z:gz,activated:false};
 }
-const MCL=256,MCV=new Map();
+const MCL=120,MCV=new Map();
 function moonCave(x,z){
   const ix=Math.floor(x/MCL),iz=Math.floor(z/MCL);
   const k=ix+','+iz;
   let c=MCV.get(k);
   if(c===undefined){
     c=null;
-    if(hs(ix*13.7+3.1+MOON_VISIT_HASH,iz*7.3+5.9+MOON_VISIT_HASH)<.5){
-      const cx=(ix+.5+(hs(ix*1.7+3.1+MOON_VISIT_HASH,iz*2.9+5.7+MOON_VISIT_HASH)-.5)*.44)*MCL;
-      const cz=(iz+.5+(hs(ix*3.3+7.7+MOON_VISIT_HASH,iz*1.9+1.3+MOON_VISIT_HASH)-.5)*.44)*MCL;
-      const dx0=cx-98.99,dz0=cz-98.99;
-      if(dx0*dx0+dz0*dz0>6400){
-        const h=moonHeight(cx,cz);
-        const sl=Math.max(Math.abs(moonHeight(cx+6,cz)-h),Math.abs(moonHeight(cx,cz+6)-h));
-        if(sl<1.6&&h>.2)c={t:5,x:cx,z:cz,y:h,f:h,id:'m'+ix+','+iz,u:hs(ix*7.3+1.1,iz*3.1+4.7)};
-      }
+    const parity=(ix+iz)&1;
+    const parityHash=(Math.floor(MOON_VISIT_HASH*100)&1);
+    if(parity===parityHash){
+      const cx=(ix+.5+(hs(ix*1.7+3.1+MOON_VISIT_HASH,iz*2.9+5.7+MOON_VISIT_HASH)-.5)*.35)*MCL;
+      const cz=(iz+.5+(hs(ix*3.3+7.7+MOON_VISIT_HASH,iz*1.9+1.3+MOON_VISIT_HASH)-.5)*.35)*MCL;
+      const h=moonHeight(cx,cz);
+      const sl=Math.max(Math.abs(moonHeight(cx+6,cz)-h),Math.abs(moonHeight(cx,cz+6)-h));
+      if(sl<2.0&&h>-.5)c={t:5,x:cx,z:cz,y:h,f:h,id:'m'+ix+','+iz,u:hs(ix*7.3+1.1,iz*3.1+4.7)};
     }
     if(MCV.size>20000)MCV.clear();
     MCV.set(k,c);
@@ -1566,6 +1568,55 @@ function moonCave(x,z){
   return c;
 }
 function setMoonVisitSeed(seed){MOON_VISIT_SEED=seed;let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))|0;MOON_VISIT_HASH=(h%10000)/1000;MCV.clear()}
+let MOON_FLAG=null;
+function _makeFlagTexture(){
+  const c=document.createElement('canvas');c.width=512;c.height=270;
+  const g=c.getContext('2d');
+  const sh=c.height/13;
+  for(let i=0;i<13;i++){g.fillStyle=i%2===0?'#B22234':'#FFFFFF';g.fillRect(0,i*sh,c.width,sh)}
+  const cw=c.width*2/5,ch=sh*7;
+  g.fillStyle='#3C3B6E';g.fillRect(0,0,cw,ch);
+  g.fillStyle='#FFFFFF';
+  const rows=9,sr=ch/9*0.38;
+  const drawStar=(cx,cy,r)=>{g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2===0?r:r*0.42,x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;if(i===0)g.moveTo(x,y);else g.lineTo(x,y)}g.closePath();g.fill()};
+  for(let row=0;row<rows;row++){
+    const cnt=row%2===0?6:5;
+    const y=ch*(row+1)/(rows+1);
+    for(let s=0;s<cnt;s++){
+      const x=row%2===0?cw*(s+0.5)/6:cw*(s+1)/6;
+      drawStar(x,y,sr);
+    }
+  }
+  return new T.CanvasTexture(c);
+}
+function buildMoonFlag(){
+  if(MOON_FLAG)return;
+  const FX=0,FZ=-5;
+  const fy=moonHeight(FX,FZ);
+  const g=new T.Group();
+  g.position.set(FX,fy,FZ);
+  const pole=new T.Mesh(new T.CylinderGeometry(0.06,0.06,4,8),new T.MeshPhongMaterial({color:0x888888,shininess:80}));
+  pole.position.y=2;pole.castShadow=true;
+  g.add(pole);
+  const base=new T.Mesh(new T.CylinderGeometry(0.24,0.32,0.18,12),new T.MeshPhongMaterial({color:0x666666,shininess:40}));
+  base.position.y=0.09;base.castShadow=true;
+  g.add(base);
+  const flagTex=_makeFlagTexture();
+  const flag=new T.Mesh(new T.PlaneGeometry(2,1.05),new T.MeshBasicMaterial({map:flagTex,side:T.DoubleSide}));
+  flag.position.set(1,3.4,0);
+  g.add(flag);
+  const top=new T.Mesh(new T.SphereGeometry(0.09,8,6),new T.MeshPhongMaterial({color:0xFFD700,shininess:100}));
+  top.position.y=4.05;
+  g.add(top);
+  scene.add(g);
+  MOON_FLAG=g;
+}
+function removeMoonFlag(){
+  if(!MOON_FLAG)return;
+  scene.remove(MOON_FLAG);
+  MOON_FLAG.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()});
+  MOON_FLAG=null;
+}
 function spawnEarthgate(){
   if(EARTHGATE)return;
   EARTHGATE=buildEarthgateMesh();
@@ -1573,6 +1624,7 @@ function spawnEarthgate(){
 }
 function removeEarthgate(){
   if(EARTHGATE){scene.remove(EARTHGATE.group);EARTHGATE.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose();});EARTHGATE=null;}
+  removeMoonFlag();
   for(const p of RETURN_PORTALS){scene.remove(p.mesh);try{p.mesh.geometry.dispose();p.mat.dispose();}catch(_){}}
   RETURN_PORTALS.length=0;
   if(EARTHGATE_BTN)EARTHGATE_BTN.style.display='none';
