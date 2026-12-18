@@ -3059,8 +3059,10 @@ window.startRoom=function(serverName,isHost,opts){
     if(!_updBn){
       _updBn=document.createElement('div');
       _updBn.style.cssText='position:fixed;left:50%;top:14%;transform:translate(-50%,-8px);opacity:0;pointer-events:none;z-index:9999;text-align:center;color:#fff;font:600 clamp(18px,4.4vmin,36px) Georgia,serif;text-shadow:0 2px 16px #000b;transition:opacity .5s,transform .5s;max-width:92vw;background:rgba(0,0,0,0.5);padding:14px 22px;border-radius:16px;line-height:1.35';
-      _updBn.innerHTML='<div style="font-size:.42em;letter-spacing:.22em;opacity:.85;margin-bottom:.35em">UPDATE</div>this game has received an update — the game will reset after the update is pushed';
+      _updBn.innerHTML='<div style="font-size:.42em;letter-spacing:.22em;opacity:.85;margin-bottom:.35em">UPDATE</div>this game has received an update — the game will reset after the update is pushed<span id="_updBnX" role="button" aria-label="Dismiss" style="position:absolute;top:-10px;right:-10px;width:32px;height:32px;border-radius:50%;background:#000;border:2px solid #fff;color:#fff;font:800 18px/1 system-ui;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px #000a">×</span>';
       document.body.appendChild(_updBn);
+      var _xb=_updBn.querySelector('#_updBnX');
+      if(_xb)_xb.onclick=function(ev){ev.preventDefault();ev.stopPropagation();_updBn.style.opacity='0';_updBn.style.transform='translate(-50%,-8px)'};
     }
     requestAnimationFrame(function(){_updBn.style.opacity='1';_updBn.style.transform='translate(-50%,0)'});
   }
