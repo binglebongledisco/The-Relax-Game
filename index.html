@@ -47,18 +47,26 @@ button{position:fixed;border:2px solid #fff9;background:#0007;color:#fff;border-
 #daynightbtn{background:#ffffff10;color:#cfe3e0;border:1px solid var(--b);font-weight:600;font-size:15px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #daynightbtn.on{background:linear-gradient(135deg,#4a5fd9,#2a3a99);color:#eef3ff;border:0}
 #setbtn{background:#ffffff12;color:#cfe3e0;border:1px solid var(--b);font-weight:600;font-size:15px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#setp{display:none;position:fixed;inset:0;z-index:9;background:#06161df5;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px 12px;font-family:system-ui,sans-serif;color:#eef6f4;touch-action:pan-y}
-#setp .spc{display:flex;flex-direction:column;gap:12px;width:min(100%,560px);margin:0 auto;padding-top:20px;padding-bottom:40px}
-#setp h2{font:800 clamp(24px,6vmin,40px)/1 system-ui;color:#fff;margin:0}
-#setp .spsub{color:#cfe3e0;font:400 14px system-ui;margin:0 0 8px;line-height:1.5}
-.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#0b2530ee;border:1px solid var(--b)}
-.setrow label{font:600 14px system-ui;color:#eef6f4;flex:0 0 auto;white-space:nowrap}
-.setrow input[type=range]{flex:1;max-width:170px;accent-color:#ffb347;touch-action:manipulation}
-.setrow input[type=checkbox]{width:22px;height:22px;accent-color:#ffb347;flex:0 0 auto}
-.setrow .val{min-width:48px;text-align:right;font:700 13px monospace;color:#ffb347}
+#setp{display:none;position:fixed;inset:0;z-index:9;background:radial-gradient(1200px 800px at 80% -10%,#12324655,transparent),linear-gradient(180deg,#06161d,#07181f);overflow:auto;padding:0;font-family:system-ui,sans-serif;color:#eef6f4;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#setp .spc{display:flex;flex-direction:column;gap:14px;width:min(100%,600px);margin:0 auto;padding:0 14px 60px}
+.sphead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(max(12px,env(safe-area-inset-top))) 0 12px;background:linear-gradient(180deg,#06161df2 70%,#06161d00);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#setp h2{font:800 clamp(22px,5.6vmin,34px)/1.1 system-ui;color:#fff;margin:0;letter-spacing:-.01em}
+#setp .spsub{color:#a9c4c0;font:400 13px system-ui;margin:0 0 2px;line-height:1.5}
+#setdone{background:var(--a);color:var(--k);border:0;padding:10px 22px;border-radius:999px;font:800 15px system-ui;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 16px #0006;flex:0 0 auto}
+#setdone:active{transform:scale(.96)}
+.setsec{font:800 12px system-ui;color:#8fe0c8;text-transform:uppercase;letter-spacing:.14em;margin-top:14px;padding-left:6px}
+.setcard{display:flex;flex-direction:column;background:#0d2430cc;border:1px solid #ffffff1c;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px #0004}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;background:none;border:0;border-bottom:1px solid #ffffff12;border-radius:0}
+.setcard .setrow:last-child{border-bottom:0}
+.setrow label{font:600 14px system-ui;color:#eef6f4;flex:1 1 auto;min-width:0;white-space:normal;line-height:1.25}
+.sldw{display:flex;align-items:center;gap:10px;flex:1 1 170px;min-width:120px;max-width:220px}
+.sldw input[type=range]{flex:1;min-width:0;accent-color:var(--a);touch-action:manipulation;height:26px}
+.sldw .val{min-width:52px;text-align:right;font:700 12px monospace;color:var(--a);flex:0 0 auto}
+.setrow input.sw{-webkit-appearance:none;appearance:none;width:46px;height:26px;border-radius:999px;background:#ffffff22;border:1px solid #ffffff30;position:relative;cursor:pointer;transition:background .2s;flex:0 0 auto;margin:0}
+.setrow input.sw:after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#cfd8dc;transition:transform .2s,background .2s}
+.setrow input.sw:checked{background:var(--a);border-color:transparent}
+.setrow input.sw:checked:after{transform:translateX(20px);background:#fff}
 .setrow select{background:#ffffff12;color:#eef6f4;border:1px solid var(--b);border-radius:8px;padding:8px 12px;font:600 14px system-ui;outline:0;flex:0 0 auto}
-#setdone{background:var(--a);color:var(--k);border:0;width:100%;padding:14px;border-radius:12px;font:800 17px system-ui;cursor:pointer;margin-top:8px;touch-action:manipulation}
-.setsec{font:700 12px system-ui;color:#9fc0bb;text-transform:uppercase;letter-spacing:.08em;margin-top:8px;margin-bottom:-4px}
 #asbox{margin-top:4px;padding:10px 12px;border-radius:12px;background:#0b1626cc;border:1px solid var(--b);font-family:system-ui,sans-serif}
 .as-h{color:#9fc0bb;font:700 11px system-ui;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
 .asr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;background:#ffffff08;margin-top:4px;color:#dfeae8;font:600 13px system-ui;transition:background .15s}
@@ -323,7 +331,7 @@ body.ig::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;b
 <div id="inv" class="pnl"><div class="ph"><h3>🎒 Inventory</h3><button id="invx" class="pb">✕</button></div><div id="invh"></div><button id="invs" class="pb">Store held item (Q)</button><div id="invg"></div></div>
 <div id="dimp" class="pnl"><div class="ph"><h3>🌀 Portals</h3><button id="dimx" class="pb">✕</button></div><small>Opens a portal in front of you. It stays open until you close it.</small><div id="dimg"></div><button id="dimc" class="pb">❌ Close portal</button></div>
 <canvas id="mm" width="96" height="96"></canvas><button id="bprompt"></button><div id="bars"></div><div id="fl"></div><div id="dtitle"></div><div id="cut"></div>
-<div id="setp"><div class="spc"><h2>⚙️ Settings</h2><p class="spsub">Customize how the game looks, sounds, and controls. Everything is saved automatically.</p><div id="setbody"></div><button id="setdone">Done</button></div></div>
+<div id="setp"><div class="spc"><div class="sphead"><h2>⚙️ Settings</h2><button id="setdone">Done</button></div><p class="spsub">Customize how the game looks, sounds, and controls. Everything is saved automatically.</p><div id="setbody"></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -420,10 +428,23 @@ cam.rotation.order='YXZ';scene.add(cam);
 scene.fog=new T.FogExp2(0xb9cfe6,.014);const fogC=scene.fog.color,FOG0=fogC.clone();
 function rs(){rd.setPixelRatio(pr);rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
-const SET={master:1.0,music:1.0,pr:2,fov:70,sens:1.0,invertY:false,minimap:true,shadows:true,reflect:true,boatCam:true,chatFont:13};
+const SET={master:1.0,music:1.0,pr:2,fov:70,sens:1.0,invertY:false,minimap:true,shadows:true,reflect:true,boatCam:true,chatFont:13,hudFont:0,accent:0,showFps:false,crosshair:false};
 let REFLECT=true,PMAX=pm;
 function loadSet(){try{const s=JSON.parse(localStorage.getItem('rlx-settings')||'{}');for(const k in SET)if(k in s&&typeof s[k]===typeof SET[k])SET[k]=s[k]}catch(e){}}
 function saveSet(){try{localStorage.setItem('rlx-settings',JSON.stringify(SET))}catch(e){}}
+const _FPS={el:null,last:0,acc:0,n:0,run:false},_ACENTS=['#ffb347','#4fd6ff','#ff6ad5','#7dffa0','#ffd93d'];
+function _uiExtras(){
+  if(!document.getElementById('uiExStyle')){const st=document.createElement('style');st.id='uiExStyle';st.textContent='#xh{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 6px #000c,0 0 2px #000;pointer-events:none;z-index:3;display:none}body.ig.xhon #xh{display:block}#fps{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:8;color:#cfe8e2;font:700 11px monospace;background:#0009;padding:2px 8px;border-radius:6px;pointer-events:none;display:none}body.ig.fpson #fps{display:block}';document.head.appendChild(st)}
+  if(!document.getElementById('xh')){const d=document.createElement('div');d.id='xh';document.body.appendChild(d)}
+  if(!_FPS.el){_FPS.el=document.createElement('div');_FPS.el.id='fps';document.body.appendChild(_FPS.el)}
+  document.body.classList.toggle('xhon',!!SET.crosshair);
+  document.body.classList.toggle('fpson',!!SET.showFps);
+}
+function _fpsLoop(ts){
+  if(!SET.showFps){_FPS.run=false;return}
+  if(_FPS.last){_FPS.acc+=ts-_FPS.last;_FPS.n++;if(_FPS.acc>=500){_FPS.el.textContent=Math.round(1000/(_FPS.acc/_FPS.n))+' FPS';_FPS.acc=0;_FPS.n=0}}
+  _FPS.last=ts;_FPS.run=true;requestAnimationFrame(_fpsLoop);
+}
 function applySettings(){
  pr=PERF?0.65:Math.min(devicePixelRatio||1,SET.pr);PMAX=PERF?0.65:Math.min(pm,SET.pr);
  cam.fov=SET.fov;rs();
@@ -432,6 +453,12 @@ function applySettings(){
  if(musicEl){musicEl.muted=muted;musicEl.volume=MUSIC_VOLUME*SET.music}
  REFLECT=!PERF&&SET.reflect;
  try{document.documentElement.style.setProperty('--chatfs',(SET.chatFont||13)+'px')}catch(e){}
+ try{
+   document.documentElement.style.setProperty('--a',_ACENTS[SET.accent|0]||_ACENTS[0]);
+   const stEl=document.getElementById('st');if(stEl)stEl.style.fontSize=SET.hudFont>0?SET.hudFont+'px':'';
+   _uiExtras();
+   if(SET.showFps&&!_FPS.run){_FPS.last=0;_fpsLoop(performance.now())}
+ }catch(e){}
 }
 function initPerf(){try{PERF=localStorage.getItem('rlx-perf')==='1'}catch(e){}loadSet();applyPerf()}
 function applyPerf(){
@@ -454,26 +481,39 @@ function openSettings(){$('setp').style.display='block';renderSettings()}
 function closeSettings(){$('setp').style.display='none'}
 function renderSettings(){
  const b=$('setbody');b.innerHTML='';
- const mk=(label,inner)=>{const r=document.createElement('div');r.className='setrow';const l=document.createElement('label');l.textContent=label;r.appendChild(l);r.appendChild(inner);return r};
  const sec=t=>{const d=document.createElement('div');d.className='setsec';d.textContent=t;return d};
- const slider=(key,mn,mx,st,fmt)=>{const w=document.createElement('div');w.style.display='flex';w.style.alignItems='center';w.style.gap='10px';w.style.flex='1';const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=SET[key];const v=document.createElement('span');v.className='val';v.textContent=fmt(SET[key]);i.oninput=()=>{SET[key]=+i.value;v.textContent=fmt(SET[key]);saveSet();applySettings()};w.appendChild(i);w.appendChild(v);return w};
- const toggle=k=>{const i=document.createElement('input');i.type='checkbox';i.checked=!!SET[k];i.onchange=()=>{SET[k]=i.checked;saveSet();applySettings()};return i};
+ const card=()=>{const c=document.createElement('div');c.className='setcard';return c};
+ const row=(label,inner)=>{const r=document.createElement('div');r.className='setrow';const l=document.createElement('label');l.textContent=label;r.appendChild(l);r.appendChild(inner);return r};
+ const slider=(key,mn,mx,st,fmt)=>{const w=document.createElement('div');w.className='sldw';const i=document.createElement('input');i.type='range';i.min=mn;i.max=mx;i.step=st;i.value=SET[key];const v=document.createElement('span');v.className='val';v.textContent=fmt(+SET[key]);i.oninput=()=>{SET[key]=+i.value;v.textContent=fmt(+i.value);saveSet();applySettings()};w.appendChild(i);w.appendChild(v);return w};
+ const toggle=k=>{const i=document.createElement('input');i.type='checkbox';i.className='sw';i.checked=!!SET[k];i.onchange=()=>{SET[k]=i.checked;saveSet();applySettings()};return i};
  const sel=(k,opts)=>{const s=document.createElement('select');for(const[v,l]of opts){const o=document.createElement('option');o.value=v;o.textContent=l;s.appendChild(o)}s.value=String(SET[k]);s.onchange=()=>{const nv=+s.value;if(!isNaN(nv))SET[k]=nv;saveSet();applySettings()};return s};
  b.appendChild(sec('Audio'));
- b.appendChild(mk('Master volume',slider('master',0,1,.05,v=>Math.round(v*100)+'%')));
- b.appendChild(mk('Music volume',slider('music',0,1,.05,v=>Math.round(v*100)+'%')));
+ let c=card();
+ c.appendChild(row('Master volume',slider('master',0,1,.05,v=>Math.round(v*100)+'%')));
+ c.appendChild(row('Music volume',slider('music',0,1,.05,v=>Math.round(v*100)+'%')));
+ b.appendChild(c);
  b.appendChild(sec('Graphics'));
- b.appendChild(mk('Field of view',slider('fov',60,100,1,v=>Math.round(v)+'\u00b0')));
- b.appendChild(mk('Pixel ratio cap',sel('pr',[[.5,'0.5\u00d7'],[1,'1\u00d7'],[1.5,'1.5\u00d7'],[2,'2\u00d7']])));
- b.appendChild(mk('Shadows',toggle('shadows')));
- b.appendChild(mk('Water reflections',toggle('reflect')));
+ c=card();
+ c.appendChild(row('Field of view',slider('fov',60,100,1,v=>Math.round(v)+'\u00b0')));
+ c.appendChild(row('Pixel ratio cap',sel('pr',[[.5,'0.5\u00d7'],[1,'1\u00d7'],[1.5,'1.5\u00d7'],[2,'2\u00d7']])));
+ c.appendChild(row('Shadows',toggle('shadows')));
+ c.appendChild(row('Water reflections',toggle('reflect')));
+ c.appendChild(row('Show FPS counter',toggle('showFps')));
+ b.appendChild(c);
  b.appendChild(sec('Controls'));
- b.appendChild(mk('Look sensitivity',slider('sens',.3,2,.1,v=>v.toFixed(1)+'x')));
- b.appendChild(mk('Invert look (Y)',toggle('invertY')));
- b.appendChild(mk('Auto-align camera in boat',toggle('boatCam')));
+ c=card();
+ c.appendChild(row('Look sensitivity',slider('sens',.3,2,.1,v=>v.toFixed(1)+'x')));
+ c.appendChild(row('Invert look (Y)',toggle('invertY')));
+ c.appendChild(row('Auto-align camera in boat',toggle('boatCam')));
+ c.appendChild(row('Crosshair',toggle('crosshair')));
+ b.appendChild(c);
  b.appendChild(sec('Interface'));
- b.appendChild(mk('Minimap',toggle('minimap')));
- b.appendChild(mk('Chat text font size',slider('chatFont',10,32,1,v=>Math.round(v)+'px')));
+ c=card();
+ c.appendChild(row('Minimap',toggle('minimap')));
+ c.appendChild(row('Chat text font size',slider('chatFont',10,32,1,v=>Math.round(v)+'px')));
+ c.appendChild(row('HUD text font size',slider('hudFont',0,26,1,v=>v===0?'Auto':Math.round(v)+'px')));
+ c.appendChild(row('Accent color',sel('accent',[[0,'Amber'],[1,'Cyan'],[2,'Pink'],[3,'Mint'],[4,'Gold']])));
+ b.appendChild(c);
 }
 $('setbtn').onpointerdown=e=>{if(e){e.preventDefault();e.stopPropagation()}openSettings()};
 $('setdone').onpointerdown=e=>{if(e){e.preventDefault();e.stopPropagation()}closeSettings()};
