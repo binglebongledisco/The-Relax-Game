@@ -2458,8 +2458,29 @@ window.startRoom=function(serverName,isHost,opts){
           room._emitLocal('open');if(!settled){settled=true;resolve(room)}});
         conn.on('data',m=>room._clientRx(m));
         conn.on('close',()=>{if(room.state==='closed')return;room.state='closed';room._emitLocal('hostClose');
-          if(typeof returnHome==='function')returnHome('Host disconnected','The host closed the server or lost connection. You have been returned home.','warn')});
+          if(!HOST_MIGRATING&&inGame&&rn){HOST_MIGRATING=true;HOST_MIGRATE_TRIES=0;MIGRATE_POS={x:P.x,y:P.y,z:P.z,ya:ya,pt:pt};addMsg('·','Host left — electing new host...',0.15);setTimeout(tryHostMigration,1500+Math.random()*2000);}
+          else if(typeof returnHome==='function')returnHome('Host disconnected','The host closed the server or lost connection. You have been returned home.','warn')});
         conn.on('error',err=>{clearTimeout(to);if(!settled)fail(err)})})});
+  };
+  let HOST_MIGRATING=false,HOST_MIGRATE_TRIES=0,MIGRATE_POS=null;
+  window.tryHostMigration=function(){
+    if(!inGame||!rn||!HOST_MIGRATING){HOST_MIGRATING=false;return}
+    HOST_MIGRATE_TRIES++;
+    if(HOST_MIGRATE_TRIES>12){HOST_MIGRATING=false;MIGRATE_POS=null;if(typeof returnHome==='function')returnHome('Room dissolved','Could not find a new host.','warn');return}
+    const _opts={seed:SEED,opts:WORLDO};
+    const _oldRm=rm;rm=null;
+    if(_oldRm&&_oldRm.leave){try{_oldRm.leave()}catch(e){}}
+    startRoom(rn,true,_opts).then(R=>{rm=R;wireRoomHandlers();addMsg('✦','You are now the host',0.3);hud('hosting');HOST_MIGRATING=false;HOST_MIGRATE_TRIES=0;setTimeout(()=>R.broadcastPlayerList(),300);}).catch(err=>{
+      const t=(err&&(err.type||err.message)||'').toString();
+      if(t==='unavailable-id'||t==='id-taken'){setTimeout(tryJoinMigration,500+Math.random()*1500)}
+      else{setTimeout(tryHostMigration,1500+Math.random()*1500)}
+    });
+  };
+  window.tryJoinMigration=function(){
+    if(!inGame||!rn||!HOST_MIGRATING){HOST_MIGRATING=false;return}
+    HOST_MIGRATE_TRIES++;
+    if(HOST_MIGRATE_TRIES>12){HOST_MIGRATING=false;MIGRATE_POS=null;if(typeof returnHome==='function')returnHome('Room dissolved','Could not reconnect.','warn');return}
+    joinRoom(rn).then(R=>{rm=R;wireRoomHandlers();addMsg('✦','Reconnected to room',0.3);hud('connected');HOST_MIGRATING=false;HOST_MIGRATE_TRIES=0;}).catch(err=>{setTimeout(tryHostMigration,2000+Math.random()*2000)});
   };
   const dropRemote=id=>{const r=rem[id];if(!r)return;scene.remove(r.root);r.root.traverse(o=>{if(o.geometry)o.geometry.dispose()});
     delete rem[id]};
@@ -2513,7 +2534,7 @@ window.startRoom=function(serverName,isHost,opts){
     R.on('respawn',(from)=>{if(R.isHost)return;if(!toHost(from,' respawned everyone'))spawn()});
     R.on('world',(from,msg)=>{if(R.isHost)return;if(syncWorld(msg))addMsg('·','World synced with host',.3)});
     R.on('welcome',(from,msg)=>{if(R.isHost)return;
-      if(msg.hx!==undefined){P.x=fin(msg.hx,-5000,5000,0);P.y=fin(msg.hy,-300,600,0)+1;P.z=fin(msg.hz,-5000,5000,0);P.v.set(0,0,0);addMsg('·','Spawned on the host',.3)}
+      if(MIGRATE_POS){P.x=MIGRATE_POS.x;P.y=MIGRATE_POS.y;P.z=MIGRATE_POS.z;ya=MIGRATE_POS.ya;pt=MIGRATE_POS.pt;P.v.set(0,0,0);MIGRATE_POS=null}else if(msg.hx!==undefined){P.x=fin(msg.hx,-5000,5000,0);P.y=fin(msg.hy,-300,600,0)+1;P.z=fin(msg.hz,-5000,5000,0);P.v.set(0,0,0);addMsg('·','Spawned on the host',.3)}
       syncWorld(msg);});
     R.on('dim',(from,msg)=>openPortal(from,msg.d,msg.x,msg.z,msg.a,false));
     R.on('dimc',()=>closePortal(false));
