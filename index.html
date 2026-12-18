@@ -130,14 +130,14 @@ body.ig #helpbtn{display:flex}
 /* ============ SIMPLE LEGACY CHAT ============ */
 #chatwin{display:none;position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(70px,calc(env(safe-area-inset-bottom) + 64px));width:min(340px,90vw);max-height:min(40vh,320px);background:#0b1626e8;border:1px solid #ffffff22;border-radius:10px;z-index:8;flex-direction:column;overflow:hidden;font-family:system-ui,sans-serif;color:#eef6f4;box-shadow:0 8px 24px #0007}
 #chatwin.on{display:flex}
-#chatlog{flex:1;min-height:40px;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font:13px/1.4 system-ui;word-break:break-word}
+#chatlog{flex:1;min-height:40px;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font:13px/1.4 system-ui;font-size:var(--chatfs,13px);word-break:break-word}
 #chatlog::-webkit-scrollbar{width:6px}
 #chatlog::-webkit-scrollbar-thumb{background:#ffffff20;border-radius:3px}
 .cmsg{color:#dfeae8;white-space:pre-wrap;padding:1px 0}
 .cmsg b{color:#ffd76a;font-weight:700;margin-right:6px}
-.cmsg.sys{color:#9fb3bc;font-style:italic;font-size:12px;text-align:center}
+.cmsg.sys{color:#9fb3bc;font-style:italic;font-size:calc(var(--chatfs,13px) - 1px);text-align:center}
 .chatbar{display:flex;gap:6px;padding:6px;border-top:1px solid #ffffff18;background:#081019}
-#ci{flex:1;min-width:0;padding:8px 12px;border-radius:8px;border:1px solid #ffffff18;background:#ffffff0d;color:#fff;font:13px system-ui;outline:0}
+#ci{flex:1;min-width:0;padding:8px 12px;border-radius:8px;border:1px solid #ffffff18;background:#ffffff0d;color:#fff;font:13px system-ui;font-size:var(--chatfs,13px);outline:0}
 #ci::placeholder{color:#7a8c95}
 #ci:focus{border-color:var(--a);background:#ffffff14}
 #cs{padding:8px 14px;border-radius:8px;border:0;background:var(--a);color:var(--k);font:700 13px system-ui;cursor:pointer;flex:0 0 auto}
@@ -420,7 +420,7 @@ cam.rotation.order='YXZ';scene.add(cam);
 scene.fog=new T.FogExp2(0xb9cfe6,.014);const fogC=scene.fog.color,FOG0=fogC.clone();
 function rs(){rd.setPixelRatio(pr);rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
-const SET={master:1.0,music:1.0,pr:2,fov:70,sens:1.0,invertY:false,minimap:true,shadows:true,reflect:true,boatCam:true};
+const SET={master:1.0,music:1.0,pr:2,fov:70,sens:1.0,invertY:false,minimap:true,shadows:true,reflect:true,boatCam:true,chatFont:13};
 let REFLECT=true,PMAX=pm;
 function loadSet(){try{const s=JSON.parse(localStorage.getItem('rlx-settings')||'{}');for(const k in SET)if(k in s&&typeof s[k]===typeof SET[k])SET[k]=s[k]}catch(e){}}
 function saveSet(){try{localStorage.setItem('rlx-settings',JSON.stringify(SET))}catch(e){}}
@@ -430,7 +430,9 @@ function applySettings(){
  rd.shadowMap.enabled=!PERF&&SET.shadows;if(rd.shadowMap.enabled)rd.shadowMap.needsUpdate=true;
  if(aG)aG.gain.value=muted?0:(MASTER*SET.master);
  if(musicEl){musicEl.muted=muted;musicEl.volume=MUSIC_VOLUME*SET.music}
- REFLECT=!PERF&&SET.reflect;}
+ REFLECT=!PERF&&SET.reflect;
+ try{document.documentElement.style.setProperty('--chatfs',(SET.chatFont||13)+'px')}catch(e){}
+}
 function initPerf(){try{PERF=localStorage.getItem('rlx-perf')==='1'}catch(e){}loadSet();applyPerf()}
 function applyPerf(){
  const btn=$('perfbtn');if(btn){btn.textContent='\u26a1 Performance Mode: '+(PERF?'ON':'OFF');btn.classList.toggle('on',PERF)}
@@ -471,6 +473,7 @@ function renderSettings(){
  b.appendChild(mk('Auto-align camera in boat',toggle('boatCam')));
  b.appendChild(sec('Interface'));
  b.appendChild(mk('Minimap',toggle('minimap')));
+ b.appendChild(mk('Chat text font size',slider('chatFont',10,32,1,v=>Math.round(v)+'px')));
 }
 $('setbtn').onpointerdown=e=>{if(e){e.preventDefault();e.stopPropagation()}openSettings()};
 $('setdone').onpointerdown=e=>{if(e){e.preventDefault();e.stopPropagation()}closeSettings()};
@@ -2400,7 +2403,7 @@ requestAnimationFrame(loop);
   function joinOrHost(id){
     const mk=()=>startGame(id,randSeed(),null,true);
     if(!window.probeRoom){mk();return}
-    window.probeRoom(id).then(info=>{if(info.online)startGame(id,null,null,false);else mk()}).catch(mk)}
+    window.probeRoom(id).then(info=>{if(info.online||info.unknown)startGame(id,null,null,false);else mk()}).catch(()=>startGame(id,null,null,false))}
   function renderPublicList(containerId){
     const wrap=document.getElementById(containerId);
     if(!wrap)return;
@@ -2415,7 +2418,8 @@ requestAnimationFrame(loop);
       const cnt=document.createElement('span');cnt.className='as-count';cnt.textContent='\u2026';row.appendChild(cnt);
       wrap.appendChild(row);
       window.probeRoom(r.id).then(info=>{
-        if(info.online){row.classList.add('online');cnt.textContent=(info.count||1)+' online';row.onclick=()=>joinOrHost(r.id)}
+        if(info.unknown){cnt.textContent='?';row.onclick=()=>joinOrHost(r.id)}
+        else if(info.online){row.classList.add('online');cnt.textContent=(info.count||1)+' online';row.onclick=()=>joinOrHost(r.id)}
         else{cnt.textContent='create';row.onclick=()=>joinOrHost(r.id)}
       }).catch(()=>{cnt.textContent='?'});
     }
@@ -2500,7 +2504,8 @@ $('mpbtn').onclick=()=>{home.style.display='none';panel.style.display='block';st
 (function(){
   const HOST_PREFIX='bloxlickahost-',MAX_PEERS=12,DELAY=120;
   const RTC={iceServers:[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
-    {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:80?transport=tcp','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4};
+    {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:80?transport=tcp','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'},
+    {urls:['turn:freestun.net:3478','turn:freestun.net:3478?transport=tcp','turns:freestun.net:5349'],username:'free',credential:'free'}],iceCandidatePoolSize:4};
   function hashRoomLocal(name){let h=2166136261>>>0;for(let i=0;i<name.length;i++)h=Math.imul(h^name.charCodeAt(i),16777619)>>>0;return h.toString(36)}
   window.hashRoom=hashRoomLocal;
   const hostIdFor=n=>HOST_PREFIX+hashRoomLocal(n);
@@ -2575,7 +2580,7 @@ $('mpbtn').onclick=()=>{home.style.display='none';panel.style.display='block';st
       setTimeout(()=>{try{v.fast&&v.fast.close()}catch(e){}try{v.conn.close()}catch(e){}},kickMsg?180:0);
       this._emitLocal('peerLeave',id);this.emit('peerLeave',{id});this.broadcastPlayerList()}
     kick(id){if(this.isHost)this._drop(id,'Kicked by host')}
-    leave(){clearInterval(this._tk);clearInterval(this._iv);
+    leave(){clearInterval(this._rc);clearInterval(this._tk);clearInterval(this._iv);
       try{this._hostConn&&this._hostConn.close()}catch(e){}try{this._fast&&this._fast.close()}catch(e){}
       for(const v of this._peers.values()){try{v.conn.close()}catch(e){}try{v.fast&&v.fast.close()}catch(e){}}
       try{this._peer&&this._peer.destroy()}catch(e){}
@@ -2612,24 +2617,26 @@ $('mpbtn').onclick=()=>{home.style.display='none';panel.style.display='block';st
       const t=err&&(err.type||err.message)||'';
       if(!isSettled()){fail(isJoin&&t==='peer-unavailable'?new Error('host-not-found'):err);return}
       if(['network','server-error','socket-error','socket-closed'].includes(t)&&room.state==='online'){room.state='failed';if(typeof returnHome==='function')returnHome('Connection lost','Your device lost its network connection. Reconnect and try again.','warn')}});
-    peer.on('disconnected',()=>{if(room.state!=='online')return;room.state='reconnecting';if(typeof hud==='function')hud('reconnecting…');try{peer.reconnect()}catch(e){}})};
+    peer.on('disconnected',()=>{if(room.state!=='online'&&room.state!=='reconnecting')return;room.state='reconnecting';if(typeof hud==='function')hud('reconnecting…');
+      clearInterval(room._rc);let n=0;const go=()=>{if(room.state==='closed'||room.state==='failed'||!peer.disconnected||peer.destroyed||++n>20){clearInterval(room._rc);if(peer.disconnected&&!peer.destroyed&&n>20&&typeof returnHome==='function')returnHome('Connection lost','Could not reach the matchmaking service.','warn');return}try{peer.reconnect()}catch(e){}};go();room._rc=setInterval(go,3000)});
+    peer.on('open',()=>{clearInterval(room._rc);if(room.state==='reconnecting'&&room._hostConn?room._hostConn.open:room.state==='reconnecting')room.state='online'})};
     window.probeRoom=function(serverName){
     return new Promise(resolve=>{
       if(typeof Peer==='undefined'){resolve({online:false,count:0});return}
       const hostId=hostIdFor(serverName);
       let peer,settled=false;
       try{peer=new Peer(null,{debug:0,config:RTC})}catch(e){resolve({online:false,count:0});return}
-      const done=(online,count)=>{if(settled)return;settled=true;
+      const done=(online,count,unknown)=>{if(settled)return;settled=true;
         try{peer.destroy()}catch(e){}
-        resolve({online:!!online,count:count||0})};
-      const to=setTimeout(()=>done(false,0),6000);
+        resolve({online:!!online,count:count||0,unknown:!!unknown})};
+      const to=setTimeout(()=>done(false,0,true),15000);
       peer.on('open',()=>{
         let conn;
-        try{conn=peer.connect(hostId,{label:'probe',reliable:true,serialization:'json'})}catch(e){clearTimeout(to);done(false,0);return}
+        try{conn=peer.connect(hostId,{label:'probe',reliable:true,serialization:'json'})}catch(e){clearTimeout(to);done(false,0,true);return}
         conn.on('data',m=>{if(m&&m.t==='probe'){clearTimeout(to);done(true,(m.d&&m.d.count)||1)}});
-        conn.on('close',()=>{clearTimeout(to);done(false,0)});
-        conn.on('error',()=>{clearTimeout(to);done(false,0)})});
-      peer.on('error',()=>{clearTimeout(to);done(false,0)});
+        conn.on('close',()=>{clearTimeout(to);done(false,0,true)});
+        conn.on('error',()=>{clearTimeout(to);done(false,0,true)})});
+      peer.on('error',err=>{clearTimeout(to);done(false,0,!(err&&err.type==='peer-unavailable'))});
     });
   };
 window.startRoom=function(serverName,isHost,opts){
@@ -2668,7 +2675,7 @@ window.startRoom=function(serverName,isHost,opts){
       peer.on('open',id=>{room.id=id;
         if(room._hostConn){if(room.state==='reconnecting')room.state='online';return}
         const conn=peer.connect(room._hostId,{label:'ctl',reliable:true,serialization:'json'});room._hostConn=conn;
-        const to=setTimeout(()=>{if(!settled)fail(new Error('timeout'))},12000);
+        const to=setTimeout(()=>{if(!settled)fail(new Error('timeout'))},30000);
         conn.on('open',()=>{clearTimeout(to);room.state='online';room._lastRx=performance.now();
           const f=peer.connect(room._hostId,{label:'fast',reliable:false,serialization:'json'});room._fast=f;
           f.on('data',m=>room._clientRx(m));f.on('close',()=>{room._fast=null});f.on('error',()=>{room._fast=null});
