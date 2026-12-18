@@ -1967,7 +1967,7 @@ function _startHosting(serverName,seed,opts){
     addMsg('·','You are hosting "'+rn+'". Open Help › Players to see who is here.',.1);
     hud('hosting');
     setTimeout(()=>R.broadcastPlayerList(),300);
-  }).catch(e=>{if(tok!==netTok||!inGame)return;returnHome('Could not host',netErrMsg(e,rn),'warn')})
+  }).catch(e=>{if(tok!==netTok||!inGame)return;const _t=String((e&&(e.type||e.message))||'');if(_t==='unavailable-id'){_joining(serverName);return}returnHome('Could not host',netErrMsg(e,rn),'warn')})
 }
 function _joining(serverName){
   rn=sanitizeServerName(serverName);
@@ -2613,7 +2613,7 @@ $('mpbtn').onclick=()=>{home.style.display='none';panel.style.display='block';st
       const done=(online,count)=>{if(settled)return;settled=true;
         try{peer.destroy()}catch(e){}
         resolve({online:!!online,count:count||0})};
-      const to=setTimeout(()=>done(false,0),3000);
+      const to=setTimeout(()=>done(false,0),8000);
       peer.on('open',()=>{
         let conn;
         try{conn=peer.connect(hostId,{label:'ctl',reliable:true,serialization:'json'})}catch(e){clearTimeout(to);done(false,0);return}
