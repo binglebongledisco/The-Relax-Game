@@ -492,7 +492,7 @@ function _ssEnsure(){
   _ssStar.mesh=l;
 }
 function tickShootingStar(dt){
-  const dark=NIGHT;
+  const dark=NIGHT&&!IN_MOON;
   const st=_ssStar;
   if(!dark){if(st.mesh)st.mesh.visible=false;return}
   _ssEnsure();
@@ -905,7 +905,7 @@ QS=[['What sound do you miss the most?','Whisper something into the dark. What w
 ['Who would you invite to a gathering here?','What tradition would you start in a circle like this?','Which song belongs to this place?'],
 ['What would you do with a view that never ends?','Describe the best view you have ever seen.','Which direction would you travel first?'],
 ['If this stone could answer one question, what would you ask?','What do you wish you could remember?','What is something you are quietly proud of?'],
-['Where would a gate like this take you?','What would you leave behind to step through?','Describe a place you have never been but want to visit?'],['What would you take back with you?','What did the moon teach you?','Where is home to you?']];
+['Where would a gate like this take you?','What would you leave behind to step through?','Describe a place you have never been but want to visit?'],['What would you take back with you?','What did the moon teach you?','Where is home to you?','What would you leave behind?','Describe the first thing you saw here.','What star do you look for when lost?','If the moon could speak, what would it ask?','What did you leave on Earth?','What would you build on a world with no rules?','Who should see this place?','What would you call a new constellation?','What did silence teach you tonight?','Which memory glows brightest?','Where would you plant a flag?','What would you tell your past self?','What would you bring back from this voyage?','What is the farthest you have ever been?','What quiet place feels like home?','What question would you ask the Earth?']];
 const ORE_COLS=[0x4ac8dd,0xd89a3a,0x9a7add,0x35c890,0xdd5ab8,0xd8c058,0xd86a20,0x6ab8dd];
 const oreGeos=new Map(),oreById=new Map();
 function oreGeo(seed){const k=Math.round(seed*997)|0;let g=oreGeos.get(k);if(g)return g;
@@ -1683,6 +1683,16 @@ function _egTargets(){
 }
 function earthgateTick(dt){
   if(!IN_MOON){if(EARTHGATE_BTN)EARTHGATE_BTN.style.display='none';return;}
+  if(!window.__flagAch){try{window.__flagAch=localStorage.getItem('rlx-flag-achieved')==='1'}catch(e){window.__flagAch=false}}
+  if(!window.__flagAch&&MOON_FLAG){
+    const _fdx=P.x,_fdz=P.z+5,_fd=Math.hypot(_fdx,_fdz);
+    if(_fd<3&&Math.abs(P.y-moonHeight(0,-5))<6){
+      window.__flagAch=true;try{localStorage.setItem('rlx-flag-achieved','1')}catch(e){}
+      const _fe=document.getElementById('bn');if(_fe){_fe.innerHTML='<small>achievement</small>god bless America';_fe.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>_fe.classList.remove('on'),5200)}
+      addMsg('✦','achievement: god bless America',1.0);
+      sfx('disc');
+    }
+  }
   for(let i=RETURN_PORTALS.length-1;i>=0;i--){
     const p=RETURN_PORTALS[i];
     const k=Math.min(1,(performance.now()-p.t0)/p.growDur);
