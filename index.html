@@ -2554,7 +2554,125 @@ window.startRoom=function(serverName,isHost,opts){
       rm.emit('pres',msg)}
     if(dragging&&now-rm._lastDrag>50){rm._lastDrag=now;let px=P.x,pz=P.z;const m=Math.hypot(fw.x,fw.z)||1;px+=fw.x/m*1.4;pz+=fw.z/m*1.4;
       rm.emit('dragging',{to:dragging,p:[+px.toFixed(2),+P.y.toFixed(2),+pz.toFixed(2)]})}
+
   };
+// ============ AUTO-UPDATE SYSTEM ============
+(function(){
+  const RAW_URL='https://raw.githubusercontent.com/binglebongledisco/The-Relax-Game/main/index.html';
+  const PAGES_URL='https://binglebongledisco.github.io/The-Relax-Game/';
+  let bootHash=null,updateStage='idle';
+  function hashStr(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16)}
+  function fetchText(url){return fetch(url+(url.indexOf('?')>=0?'&':'?')+'nc='+Date.now()+'_'+Math.random()).then(function(r){return r.text()})}
+  function initBootHash(){
+    if(bootHash)return;
+    fetchText(RAW_URL).then(function(t){bootHash=hashStr(t.substring(0,500))}).catch(function(){setTimeout(initBootHash,2000)});
+  }
+  function showUpdateBanner(){
+    var e=document.getElementById('bn');if(!e)return;
+    e.innerHTML='<small>update</small>this game has received an update — the game will reset after the update is pushed';
+    e.classList.add('on');clearTimeout(bt);bt=setTimeout(function(){e.classList.remove('on')},5000);
+  }
+  function saveState(){
+    if(!inGame)return;
+    try{
+      var earthSeed=(IN_MOON&&EARTH_STATE&&EARTH_STATE.seed)?EARTH_STATE.seed:SEED;
+      var st={
+        x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2),
+        ya:+ya.toFixed(3),pt:+pt.toFixed(3),
+        inMoon:IN_MOON,dimon:DIMON,dimin:DIMIN,dimy:DIMY,
+        moonVisitSeed:MOON_VISIT_SEED,
+        earthState:EARTH_STATE?{seed:EARTH_STATE.seed,x:EARTH_STATE.x,z:EARTH_STATE.z,ya:EARTH_STATE.ya,pt:EARTH_STATE.pt}:null,
+        rn:rn,isHost:rm?!!rm.isHost:false,
+        seed:earthSeed,worldOpts:WORLDO,uname:uname,
+        savedAt:Date.now()
+      };
+      localStorage.setItem('rlx-update-state',JSON.stringify(st));
+    }catch(e){}
+  }
+  function reloadWithBust(){
+    var v=Math.random().toString(36).slice(2,10).toUpperCase();
+    location.href=PAGES_URL+'?v='+v;
+  }
+  function checkRaw(){
+    if(!bootHash||updateStage!=='idle')return;
+    fetchText(RAW_URL).then(function(t){
+      var h=hashStr(t.substring(0,500));
+      if(h!==bootHash){
+        updateStage='banner';showUpdateBanner();
+        setTimeout(function(){updateStage='polling'},5500);
+      }
+    }).catch(function(){});
+  }
+  function checkDeploy(){
+    if(updateStage!=='polling')return;
+    fetchText(RAW_URL).then(function(raw){
+      var rh=hashStr(raw.substring(0,500));
+      return fetchText(PAGES_URL+'index.html').then(function(pages){
+        var ph=hashStr(pages.substring(0,500));
+        if(ph===rh){updateStage='reloading';saveState();reloadWithBust()}
+      });
+    }).catch(function(){});
+  }
+  setTimeout(initBootHash,3000);
+  setInterval(checkRaw,5000);
+  setInterval(checkDeploy,5000);
+
+  window.__doUpdateRestore=function(){
+    var st=null;
+    try{st=JSON.parse(localStorage.getItem('rlx-update-state')||'null')}catch(e){}
+    if(!st)return false;
+    if(Date.now()-st.savedAt>300000){try{localStorage.removeItem('rlx-update-state')}catch(e){}return false}
+    try{
+      if(st.inMoon){
+        IN_MOON=1;
+        if(st.moonVisitSeed&&typeof setMoonVisitSeed==='function')setMoonVisitSeed(st.moonVisitSeed);
+        EARTH_STATE=st.earthState||null;
+        U.uMoon.value=1;
+        if(typeof applyDayNight==='function')applyDayNight();
+      }
+      if(st.dimon){DIMON=st.dimon;DIMIN=st.dimin||-1;DIMY=st.dimy||500}
+      if(st.worldOpts&&typeof applyWorldOpts==='function')applyWorldOpts(st.worldOpts);
+      if(st.uname){uname=st.uname;var ue=document.getElementById('un');if(ue)ue.value=uname}
+      var hEl=document.getElementById('home');if(hEl)hEl.style.display='none';
+      var mEl=document.getElementById('mppanel');if(mEl)mEl.style.display='none';
+      document.body.classList.add('ig');
+      inGame=true;
+      if(typeof initAudio==='function')initAudio();
+      if(typeof startMusic==='function')startMusic();
+      runToggle=false;
+      var useSeed=st.inMoon?MOON_SEED:st.seed;
+      setSeed(useSeed);
+      P.x=st.x;P.z=st.z;
+      regen(useSeed,true);
+      P.x=st.x;P.y=st.y;P.z=st.z;
+      ya=st.ya||0;pt=st.pt||0;
+      P.v.set(0,0,0);
+      var ids=['gb','jb','st','rb'];
+      for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el)el.style.display='block'}
+      var eb=document.getElementById('eb');if(eb)eb.style.display='flex';
+      var hint=document.getElementById('hint');if(hint)hint.style.display='block';
+      var help=document.getElementById('helpbtn');if(help)help.style.display='flex';
+      if(typeof syncRunBtn==='function')syncRunBtn();
+      if(typeof syncBar==='function')syncBar();
+      if(typeof hud==='function')hud();
+      if(st.rn&&typeof sanitizeServerName==='function'){
+        rn=sanitizeServerName(st.rn);
+        HOST_MIGRATING=true;HOST_MIGRATE_TRIES=0;
+        MIGRATE_POS={x:st.x,y:st.y,z:st.z,ya:st.ya||0,pt:st.pt||0};
+        setTimeout(function(){
+          if(st.isHost&&typeof tryHostMigration==='function')tryHostMigration();
+          else if(typeof tryJoinMigration==='function')tryJoinMigration();
+        },800);
+      }
+      try{localStorage.removeItem('rlx-update-state')}catch(e){}
+      return true;
+    }catch(e){console.error('update restore failed',e);try{localStorage.removeItem('rlx-update-state')}catch(e2){}return false}
+  };
+
+  if(location.search.indexOf('v=')!==-1){
+    setTimeout(function(){window.__doUpdateRestore()},100);
+  }
+})();
 })();
 </script>
 </body></html>
