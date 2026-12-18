@@ -2204,16 +2204,49 @@ const scene2=new T.Scene(),cam2=new T.PerspectiveCamera(38,1,.1,50),hb=mkBody(.0
 cam2.position.set(0,.1,5.2);scene2.add(new T.HemisphereLight(0xfff1ff,0x8a30c0,.8));const dl=new T.DirectionalLight(0xffe2b0,.9);dl.position.set(2,3,4);scene2.add(dl,hb.root);
 const bgm=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:gu,depthTest:false,depthWrite:false,precision:HIGHP,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform float uT;uniform vec2 uR;'+NZ+`
 vec3 pal(float t){return .5+.5*cos(6.283*(t+vec3(0.,.3,.62)));}
+float starField(vec2 uv,float sc){
+  vec2 g=uv*sc;
+  vec2 i=floor(g);
+  vec2 f=fract(g)-.5;
+  float h=hs(i);
+  float tw=.55+.45*sin(uT*2.+h*40.);
+  float d=length(f);
+  float m=(1.-smoothstep(0.,mix(.03,.08,h),d))*step(.86,h)*tw;
+  return m;
+}
 void main(){vec2 p=(gl_FragCoord.xy-.5*uR)/uR.y;float r=length(p),a=atan(p.y,p.x),t=uT;
 float w=fb(p*2.5+vec2(t*.15,-t*.1));float sp=a*2.+log(r+.03)*4.5-t*.7+w*4.;float arm=.5+.5*sin(sp);
 vec3 c=pal(arm*.35+r*.7-t*.05+w*.6);c=mix(vec3(.12,.02,.28),c,smoothstep(0.,.9,arm+.25-r*.2));
 c=mix(c,vec3(1.,.5,.1),smoothstep(.6,.9,vn(p*6.+t*.4))*.35);
-c+=vec3(1.,.6,.2)*exp(-r*5.)*.8;c*=1.1-r*.4;
-gl_FragColor=vec4(pow(c,vec3(.85)),1.);}`}));bgm.frustumCulled=false;bgm.renderOrder=-1;scene2.add(bgm);
+c+=vec3(1.,.6,.2)*exp(-r*5.)*.8;
+float hy=(p.y+.42)*3.4;c+=vec3(.95,.5,.25)*exp(-hy*hy)*.22;
+c*=mix(.5,1.,smoothstep(-.7,.35,-p.y));
+float sf=starField(p,26.)+starField(p*1.7+3.1,22.)*.6;
+c+=vec3(.88,.94,1.)*sf*(1.-smoothstep(.0,.55,r));
+c*=1.1-r*.55;
+float grain=fract(sin(dot(gl_FragCoord.xy+vec2(t*8.,t*5.),vec2(12.9898,78.233)))*43758.5453);
+c+=(grain-.5)*.022;
+gl_FragColor=vec4(pow(max(c,0.),vec3(.88)),1.);}`}));bgm.frustumCulled=false;bgm.renderOrder=-1;scene2.add(bgm);
 const juice=[...Array(12)].map((_,i)=>{const m=new T.Mesh(i%3==0?new T.TorusGeometry(.16,.07,8,16):i%3==1?new T.SphereGeometry(.2,12,9):new T.OctahedronGeometry(.22),PH(new T.Color().setHSL(i/12,.9,.58),{shininess:120}));scene2.add(m);return m});
+const _mdDust=(()=>{
+  const N=180,g=new T.BufferGeometry(),pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){const a=Math.random()*6.283,r=1.2+Math.random()*4.2;pos[i*3]=Math.cos(a)*r;pos[i*3+1]=(Math.random()-.5)*4.5;pos[i*3+2]=Math.sin(a)*r*.7-1.5;}
+  g.setAttribute('position',new T.BufferAttribute(pos,3));
+  const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');
+  const rad=x.createRadialGradient(16,16,0,16,16,16);
+  rad.addColorStop(0,'rgba(255,240,210,1)');rad.addColorStop(.4,'rgba(255,200,140,.55)');rad.addColorStop(1,'rgba(255,180,80,0)');
+  x.fillStyle=rad;x.fillRect(0,0,32,32);
+  const tex=new T.CanvasTexture(c);
+  const m=new T.PointsMaterial({map:tex,size:.22,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.85,sizeAttenuation:true});
+  const p=new T.Points(g,m);p.frustumCulled=false;scene2.add(p);return p;
+})();
+const _mdRim=new T.PointLight(0x66d9ff,1.4,12,2);_mdRim.position.set(-2.1,.6,-1.5);scene2.add(_mdRim);
 function home(dt){hb.root.visible=false;juice.forEach(o=>o.visible=false);const t=U.uT.value;rd.getDrawingBufferSize(gu.uR.value);cam2.aspect=innerWidth/innerHeight;cam2.updateProjectionMatrix();
+cam2.position.set(Math.sin(t*.18)*.32,.1+Math.sin(t*.27)*.1,5.2+Math.cos(t*.21)*.18);cam2.lookAt(0,-.15,0);
+if(_mdDust){_mdDust.rotation.y=t*.045;_mdDust.rotation.x=Math.sin(t*.12)*.05;}
+if(_mdRim){_mdRim.intensity=1.1+Math.sin(t*1.3)*.45;_mdRim.position.x=-2.1+Math.sin(t*.5)*.45;}
 const md=[2,3,2,6,2,5][Math.floor(t/5)%6],hx=Math.min(1.9,cam2.aspect*.95);hb.root.position.set(hx,-1.55,0);hb.root.rotation.y=-.35+Math.sin(t*.7)*.25;pose(hb,t,t*3,0,md,false,0,false);
-juice.forEach((o,i)=>{const a=t*(.4+i*.05)+i*.9;o.position.set(hx+Math.cos(a)*(1.6+i%3*.4),-.2+Math.sin(a*1.3+i)*.9,Math.sin(a)*1.2-.3);o.rotation.x=t+i;o.scale.setScalar(.8+.2*Math.sin(t*3+i))});rd.render(scene2,cam2)}
+juice.forEach((o,i)=>{const a=t*(.4+i*.05)+i*.9;o.position.set(hx+Math.cos(a)*(1.6+i%3*.4),-.2+Math.sin(a*1.3+i)*.9,Math.sin(a)*1.2-.3);o.rotation.x=t+i;o.scale.setScalar(.8+Math.sin(t*3+i)*.2)});rd.render(scene2,cam2)}
 const keys={},mv={x:0,y:0};let joy=null,jo=[0,0],look=null,lx=0,ly=0,jump=false,gt=0;
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='KeyE'&&!keys.KeyE)gt=performance.now();keys[e.code]=1;if(e.code==='Space')jump=true});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.target.tagName==='INPUT')return;if(e.code==='Space')jump=false;if(e.code==='KeyE')act()});
