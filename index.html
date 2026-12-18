@@ -865,8 +865,30 @@ g.add(new T.Mesh(mergeParts(D),new T.MeshPhongMaterial({vertexColors:true,shinin
 const gl=new T.Mesh(new T.PlaneGeometry(1.15,.42),new T.MeshPhongMaterial({color:0x9fd6ee,transparent:true,opacity:.42,shininess:120,side:T.DoubleSide}));gl.position.set(0,.5,1.02);gl.rotation.x=-.45;g.add(gl);
 g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
 return {root:g,seats:[new V3(0,.55,-.4),new V3(0,.55,.55)],occupants:[null,null],seatLocal:new V3(0,.55,-.4),heading:0,speed:0}})();
-function _boatIsOcean(x,z){if(H(x,z)>=-1.5)return false;if(H(x+24,z)>=-1.0)return false;if(H(x-24,z)>=-1.0)return false;if(H(x,z+24)>=-1.0)return false;if(H(x,z-24)>=-1.0)return false;return true}
-function _boatNearestOcean(cx,cz){for(let r=6;r<=240;r+=6){for(let k=0;k<12;k++){const a=k*(6.2832/12);const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(_boatIsOcean(x,z))return {x:x,z:z,heading:Math.atan2(cx-x,cz-z)}}}return null}
+function _boatIsOcean(x,z,dC,dR){if(H(x,z)>=dC)return false;if(H(x+24,z)>=dR)return false;if(H(x-24,z)>=dR)return false;if(H(x,z+24)>=dR)return false;if(H(x,z-24)>=dR)return false;return true}
+function _boatNearestOcean(cx,cz){
+  const tiers=[[-1.5,-1.0,300],[-1.2,-0.8,400],[-1.0,-0.5,500],[-0.7,-0.2,700]];
+  for(const t of tiers){
+    const dC=t[0],dR=t[1],mr=t[2];
+    for(let r=6;r<=mr;r+=6){
+      for(let k=0;k<16;k++){
+        const a=k*(6.2832/16);
+        const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+        if(_boatIsOcean(x,z,dC,dR))return {x:x,z:z,heading:Math.atan2(cx-x,cz-z)};
+      }
+    }
+  }
+  let best=null,bh=Infinity;
+  for(let r=12;r<=1000;r+=12){
+    for(let k=0;k<24;k++){
+      const a=k*(6.2832/24);
+      const x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+      const h=H(x,z);
+      if(h<bh){bh=h;best={x:x,z:z,heading:Math.atan2(cx-x,cz-z)}}
+    }
+  }
+  return best;
+}
 (function spawnBoat(){const cx=P.x,cz=P.z;const s=_boatNearestOcean(cx,cz);if(s){boat.root.position.set(s.x,0,s.z);boat.heading=s.heading}else{const dir=Math.atan2(P.x-cx,P.z-cz);boat.root.position.set(cx+Math.sin(dir)*20,0,cz+Math.cos(dir)*20)}boat.root.rotation.y=boat.heading})();
 let BOAT_UP=0,BOAT_UPGRADED=false,BUILD_BTN=null,boatFan=null,_hSwing=0,_sprayT=0;const _boatDrops=[],_hitFx=[];
 function buildBoatFan(){
