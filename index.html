@@ -1,3 +1,4 @@
+<!-- updater-v2 -->
 <!-- update-test-JA3CYXCY98 -->
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>BloxLicka</title>
@@ -2618,7 +2619,7 @@ window.startRoom=function(serverName,isHost,opts){
   function fetchText(url){return fetch(url+(url.indexOf('?')>=0?'&':'?')+'nc='+Date.now()+'_'+Math.random()).then(function(r){return r.text()})}
   function initBootHash(){
     if(bootHash)return;
-    fetchText(RAW_URL).then(function(t){bootHash=hashStr(t.substring(0,500))}).catch(function(){setTimeout(initBootHash,2000)});
+    fetchText(RAW_URL).then(function(t){bootHash=hashStr(t)}).catch(function(){setTimeout(initBootHash,2000)});
   }
   function showUpdateBanner(){
     var e=document.getElementById('bn');if(!e)return;
@@ -2649,7 +2650,7 @@ window.startRoom=function(serverName,isHost,opts){
   function checkRaw(){
     if(!bootHash||updateStage!=='idle')return;
     fetchText(RAW_URL).then(function(t){
-      var h=hashStr(t.substring(0,500));
+      var h=hashStr(t);
       if(h!==bootHash){
         updateStage='banner';showUpdateBanner();
         setTimeout(function(){updateStage='polling'},5500);
@@ -2659,9 +2660,9 @@ window.startRoom=function(serverName,isHost,opts){
   function checkDeploy(){
     if(updateStage!=='polling')return;
     fetchText(RAW_URL).then(function(raw){
-      var rh=hashStr(raw.substring(0,500));
+      var rh=hashStr(raw);
       return fetchText(PAGES_URL+'index.html').then(function(pages){
-        var ph=hashStr(pages.substring(0,500));
+        var ph=hashStr(pages);
         if(ph===rh){updateStage='reloading';saveState();reloadWithBust()}
       });
     }).catch(function(){});
