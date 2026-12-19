@@ -1582,7 +1582,7 @@ $('c').addEventListener('webglcontextlost',ev=>{ev.preventDefault();logErr('gl',
 const NETERR={'unavailable-id':n=>'A room named "'+n+'" is already being hosted. Pick another server name.','host-not-found':n=>'Could not find a room named "'+n+'". Make sure the host has started it and the name matches exactly.','peer-unavailable':n=>'Could not find a room named "'+n+'". Make sure the host has started it and the name matches exactly.','timeout':n=>'Timed out connecting to "'+n+'". Check your network and try again.','PeerJS not loaded':()=>'The multiplayer library failed to load. Check your connection and reload. Solo play still works.','network':()=>'Could not reach the matchmaking service. Check your internet connection.','server-error':()=>'The matchmaking service is unavailable right now. Try again in a minute.','socket-error':()=>'The matchmaking connection dropped. Try again.','socket-closed':()=>'The matchmaking connection closed. Try again.','browser-incompatible':()=>'This browser does not support the WebRTC features multiplayer needs.','webrtc':()=>'WebRTC failed to start. Try another browser or network.','invalid-id':()=>'That server name is not valid. Use letters, numbers, dots, dashes or underscores.','ssl-unavailable':()=>'Multiplayer needs a secure (https) connection.'};
 function netErrMsg(e,n){const t=String((e&&(e.type||e.message))||'error');const f=NETERR[t];logErr('net',t);return f?f(n):'Connection failed ('+t.slice(0,60)+'). Check your network and try again.'}
 
-function returnHome(title,msg,kind){
+function returnHome(title,msg,kind,retryFn){
   netTok++;try{if(rm){rm.leave()}}catch(e){}
   rm=null;rn='';inGame=false;mutedByHost=false;lastPlayerList=[];
   boatAuthority=null;inBoat=false;mySeat=-1;boat.occupants=[null,null];
@@ -1595,7 +1595,7 @@ function returnHome(title,msg,kind){
   $('lb').style.display='none';$('rb').style.display='none';
   $('st').style.display='none';$('eb').style.display='none';
   $('hint').style.display='none';$('helpbtn').style.display='none';
-  if(title) showPopup(title,msg,kind||'',"Back to home",null);
+  if(title) showPopup(title,msg,kind||'',retryFn?'Retry':'Back to home',retryFn?()=>{try{retryFn()}catch(e){}}:null);
 }
 
 function locator(){
@@ -2156,6 +2156,7 @@ function applyWorldOpts(o){o=o||{};const ter=safeInt(o.ter,0,2,1),cav=safeInt(o.
 function syncWorld(msg){if(!msg)return false;const o=msg.opts;const oChanged=!!o&&(safeInt(o.ter,0,2,1)!==WORLDO.ter||safeInt(o.cav,0,2,1)!==WORLDO.cav||safeInt(o.ext,0,2,0)!==WORLDO.ext);const sChanged=!!msg.seed&&msg.seed!==SEED;if(!oChanged&&!sChanged)return false;if(o)applyWorldOpts(o);regen(sChanged?msg.seed:SEED,true);return true}
 
 function startGame(serverName,seed,worldOpts,hostMode){
+  _joining._gen=(_joining._gen||0)+1;
   uname=sanitizeName($('un').value);if(!uname)uname='player'+Math.floor(Math.random()*9000+1000);
   try{localStorage.setItem('rlx-name',uname)}catch(e){}
   $('un').value=uname;
@@ -2189,16 +2190,48 @@ function _startHosting(serverName,seed,opts){
 }
 function _joining(serverName){
   rn=sanitizeServerName(serverName);
-  addMsg('·','Joining "'+rn+'"…',.12);
-  const tok=++netTok;
-  joinRoom(rn).then(R=>{
-    if(tok!==netTok||!inGame){try{R.leave()}catch(e){}return}
-    rm=R;wireRoomHandlers();
-    addMsg('·','Connected to "'+rn+'"',.1);
-    hud('connected');
-  }).catch(e=>{if(tok!==netTok||!inGame)return;const _t=String((e&&(e.type||e.message))||'');
-    if(/^bloxlicka-/.test(rn)&&(_t==='host-not-found'||_t==='peer-unavailable')){_startHosting(serverName,randSeed(),{});return}
-    if(_t==='timeout'&&!_joining._r){_joining._r=1;_joining(serverName);return}_joining._r=0;returnHome('Could not join',netErrMsg(e,rn),'warn')});
+  const _gen=(_joining._gen||0)+1;_joining._gen=_gen;
+  const _rn=rn;
+  const _do=()=>{
+    if(_joining._gen!==_gen)return;
+    addMsg('·','Joining "'+_rn+'"…',.12);
+    const tok=++netTok;
+    joinRoom(_rn).then(R=>{
+      if(tok!==netTok||!inGame||_joining._gen!==_gen){try{R.leave()}catch(e){}return}
+      rm=R;wireRoomHandlers();
+      _joining._r=0;
+      addMsg('·','Connected to "'+_rn+'"',.1);
+      hud('connected');
+    }).catch(e=>{
+      if(tok!==netTok||!inGame)return;
+      if(_joining._gen!==_gen)return;
+      const _t=String((e&&(e.type||e.message))||'');
+      if(/^bloxlicka-/.test(_rn)&&(_t==='host-not-found'||_t==='peer-unavailable')){_startHosting(serverName,randSeed(),{});return}
+      if(_t==='timeout'||_t==='network'||_t==='socket-closed'||_t==='socket-error'){
+        const _c=(_joining._r|0)+1;
+        _joining._r=_c;
+        if(_c<3){setTimeout(_do,2000*_c);return}
+        _joining._r=0;
+      }
+      const _savedRn=_rn;
+      returnHome('Could not join',netErrMsg(e,_rn),'warn',()=>{
+        if(inGame)return;
+        if(_joining._gen!==_gen)return;
+        rn=_savedRn;
+        inGame=true;
+        document.body.classList.add('ig');
+        $('home').style.display='none';
+        $('mppanel').style.display='none';
+        $('gb').style.display='block';$('jb').style.display='block';
+        $('st').style.display='block';$('eb').style.display='flex';
+        $('hint').style.display='block';$('rb').style.display='block';
+        $('helpbtn').style.display='flex';
+        _joining._r=0;
+        _joining(_savedRn);
+      });
+    });
+  };
+  _do();
 }
 $('play').onclick=()=>{startGame('',randSeed(),null,false)};
 $('perfbtn').onpointerdown=(e)=>{if(e){e.preventDefault();e.stopPropagation();}PERF=!PERF;try{localStorage.setItem('rlx-perf',PERF?'1':'0')}catch(_){}applyPerf();if(PERF){for(const c of pool)c.gr.count=Math.min(c.gr.count,70)}else{for(const c of pool)if(c.cx!==1e9)fill(c,c.cx,c.cz)}};
@@ -2902,6 +2935,7 @@ window.startRoom=function(serverName,isHost,opts){
         conn.on('data',m=>room._hostRx(conn,m));
         conn.on('error',()=>{});
         conn.on('open',()=>{
+          (function(){const _pc=conn.peerConnection;if(!_pc||!_pc.addEventListener)return;let _dt=null;_pc.addEventListener('iceconnectionstatechange',()=>{const _s=_pc.iceConnectionState;if(_s==='failed'){if(_dt){clearTimeout(_dt);_dt=null}try{conn.close()}catch(e){}}else if(_s==='disconnected'){if(_dt)return;_dt=setTimeout(()=>{_dt=null;if(_pc.iceConnectionState==='disconnected'||_pc.iceConnectionState==='failed'){try{conn.close()}catch(e){}}},5000)}else if(_s==='connected'||_s==='completed'){if(_dt){clearTimeout(_dt);_dt=null}}})})();
           if(kind==='fast'){const v=room._peers.get(conn.peer);if(v)v.fast=conn;else try{conn.close()}catch(e){}return}
           if(room._peers.size>=MAX_PEERS||room._peers.has(conn.peer)){room._send(conn,{t:'kick',d:{reason:'Server full'},from:room.id});setTimeout(()=>{try{conn.close()}catch(e){}},150);return}
           room._peers.set(conn.peer,{conn,fast:null,presence:null,name:String(conn.peer).slice(-4),last:performance.now(),rl:{}});
@@ -2925,6 +2959,7 @@ window.startRoom=function(serverName,isHost,opts){
         const conn=peer.connect(room._hostId,{label:'ctl',reliable:true,serialization:'json'});room._hostConn=conn;
         const to=setTimeout(()=>{if(!settled)fail(new Error('timeout'))},30000);
         conn.on('open',()=>{clearTimeout(to);room.state='online';room._lastRx=performance.now();
+          (function(){const _pc=conn.peerConnection;if(!_pc||!_pc.addEventListener)return;let _dt=null;_pc.addEventListener('iceconnectionstatechange',()=>{const _s=_pc.iceConnectionState;if(_s==='failed'){if(_dt){clearTimeout(_dt);_dt=null}try{conn.close()}catch(e){}}else if(_s==='disconnected'){if(_dt)return;_dt=setTimeout(()=>{_dt=null;if(_pc.iceConnectionState==='disconnected'||_pc.iceConnectionState==='failed'){try{conn.close()}catch(e){}}},5000)}else if(_s==='connected'||_s==='completed'){if(_dt){clearTimeout(_dt);_dt=null}}})})();
           const f=peer.connect(room._hostId,{label:'fast',reliable:false,serialization:'json'});room._fast=f;
           f.on('data',m=>room._clientRx(m));f.on('close',()=>{room._fast=null});f.on('error',()=>{room._fast=null});
           room._emitLocal('open');if(!settled){settled=true;resolve(room)}});
